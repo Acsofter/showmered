@@ -1,0 +1,8 @@
+#es # Fragmento para añadir al .gitattributes del proyecto.
+#es # Los scripts de shell SIEMPRE con LF: en Windows, Git los convertiría a CRLF y bash fallaría con
+#es # errores tipo "$'\r': command not found" — los hooks de .claude dejarían de funcionar sin avisar.
+#en # Fragment to append to the project's .gitattributes.
+#en # Shell scripts ALWAYS with LF: on Windows, Git would turn them into CRLF and bash would fail with
+#en # errors like "$'\r': command not found", so the .claude hooks would stop working without a word.
+*.sh text eol=lf
+.claude/hooks/* text eol=lf

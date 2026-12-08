@@ -1,0 +1,21 @@
+#es # Fragmento para añadir al .gitignore del proyecto (no lo copies como .gitignore entero).
+#en # Fragment to append to the project's .gitignore (do not copy it as the whole .gitignore).
+
+#es # graphify: grafo de conocimiento generado. Decenas de MB, regenerable con `graphify update .`,
+#es # y NO se comparte entre máquinas — cada una construye el suyo.
+#en # graphify: generated knowledge graph. Tens of MB, can be rebuilt with `graphify update .`, and is
+#en # NOT shared between machines: each one builds its own.
+graphify-out/
+
+#es # Claude Code: configuración PERSONAL. La compartida (.claude/settings.json, skills, agents, hooks)
+#es # SÍ se versiona.
+#en # Claude Code: PERSONAL configuration. The shared one (.claude/settings.json, skills, agents, hooks)
+#en # IS versioned.
+.claude/settings.local.json
+CLAUDE.local.md
+
+#es # Secretos. Versiona solo la plantilla (.env.example) con valores falsos.
+#en # Secrets. Version only the template (.env.example) with fake values.
+.env
+.env.*
+!.env.example

@@ -1,0 +1,102 @@
+# Equivalencias entre idiomas. Columnas separadas por TABULADOR.
+# Name pairs between languages. TAB-separated columns.
+#
+# file  <es>  <en>  [shared source]   archivo instalado / installed file
+# word  <es>  <en>                    nombre dentro de los scripts de shared/ / name inside shared/ scripts
+#
+# shared/ is written with the English names; the Spanish version replaces every <en> word with <es>,
+# top to bottom. Words are plain substrings: keep them unique, longer ones first.
+file	AGENTS.md	AGENTS.md
+file	CLAUDE.md	CLAUDE.md
+file	BITACORA.md	JOURNAL.md
+file	docs/01-VISION-Y-PRODUCTO.md	docs/01-VISION-AND-PRODUCT.md
+file	docs/02-ARQUITECTURA.md	docs/02-ARCHITECTURE.md
+file	docs/HERRAMIENTAS.md	docs/TOOLS.md
+file	docs/MEJORAS-KIT.md	docs/KIT-IMPROVEMENTS.md
+file	docs/CICATRICES-UNIVERSALES.md	docs/UNIVERSAL-SCARS.md
+file	docs/prompt-EJEMPLO.md	docs/prompt-EXAMPLE.md
+file	docs/decisiones/0000-plantilla.md	docs/decisions/0000-template.md
+file	.claude/agents/auditor.md	.claude/agents/auditor.md
+file	.claude/agents/explorador.md	.claude/agents/explorer.md
+file	.claude/agents/fallos-silenciosos.md	.claude/agents/silent-failures.md
+file	.claude/skills/arranque/SKILL.md	.claude/skills/kickoff/SKILL.md
+file	.claude/skills/arranque/evals.md	.claude/skills/kickoff/evals.md
+file	.claude/skills/direccion/SKILL.md	.claude/skills/direction/SKILL.md
+file	.claude/skills/direccion/evals.md	.claude/skills/direction/evals.md
+file	.claude/skills/ejecucion/SKILL.md	.claude/skills/execution/SKILL.md
+file	.claude/skills/ejecucion/auditoria.md	.claude/skills/execution/audit.md
+file	.claude/skills/ejecucion/evals.md	.claude/skills/execution/evals.md
+file	.claude/skills/cicatriz/SKILL.md	.claude/skills/scar/SKILL.md
+file	.claude/skills/cicatriz/evals.md	.claude/skills/scar/evals.md
+file	.claude/skills/cierre/SKILL.md	.claude/skills/handoff/SKILL.md
+file	.claude/skills/cierre/evals.md	.claude/skills/handoff/evals.md
+file	.claude/skills/destilar/SKILL.md	.claude/skills/distill/SKILL.md
+file	.claude/skills/destilar/evals.md	.claude/skills/distill/evals.md
+file	.claude/skills/destilar/plantilla-skill.md	.claude/skills/distill/skill-template.md
+file	.claude/skills/viabilidad/SKILL.md	.claude/skills/viability/SKILL.md
+file	.claude/skills/viabilidad/evals.md	.claude/skills/viability/evals.md
+file	.claude/skills/viabilidad/consejo.md	.claude/skills/viability/council.md
+file	.claude/skills/viabilidad/plantilla-veredicto.md	.claude/skills/viability/verdict-template.md
+file	.claude/settings.json	.claude/settings.json	settings.json
+file	.claude/hooks/_comun.sh	.claude/hooks/_common.sh	hooks/_common.sh
+file	.claude/hooks/inicio-sesion.sh	.claude/hooks/session-start.sh	hooks/session-start.sh
+file	.claude/hooks/guardia-bash.sh	.claude/hooks/bash-guard.sh	hooks/bash-guard.sh
+file	.claude/hooks/bitacora-en-commit.sh	.claude/hooks/journal-on-commit.sh	hooks/journal-on-commit.sh
+file	.claude/hooks/cierre-sugerido.sh	.claude/hooks/suggest-handoff.sh	hooks/suggest-handoff.sh
+file	scripts/check.sh	scripts/check.sh	check.sh
+word	inicio-sesion	session-start
+word	guardia-bash	bash-guard
+word	bitacora-en-commit	journal-on-commit
+word	cierre-sugerido	suggest-handoff
+word	_comun.sh	_common.sh
+word	BITACORA.md	JOURNAL.md
+word	00-VIABILIDAD	00-VIABILITY
+word	EJEMPLO	EXAMPLE
+word	<PROYECTO>	<PROJECT>
+word	skills/direccion/	skills/direction/
+word	METODO_CIERRE_KB	METHOD_HANDOFF_KB
+word	METODO_MAX_LINEAS	METHOD_MAX_LINES
+word	metodo-cierre-	method-handoff-
+word	sin-id	no-id
+word	ENTRADA	HOOK_INPUT
+word	campo_json	json_field
+word	ruta	json_path
+word	clave	flat_key
+word	bloquear	deny_cmd
+word	lector	reader_cmds
+word	sin_plantillas	without_samples
+word	sin_lease	without_lease
+word	rama_actual	current_head
+word	ahora	now_ts
+word	hecho	commit_ts
+word	archivos	changed_files
+word	codigo	code_files
+word	umbral_kb	threshold_kb
+word	marca	marker_file
+word	sesion	session_key
+word	pendientes	open_loops
+word	vencidos	overdue_items
+word	hoy	today_date
+word	RAPIDO	QUICK_MODE
+word	--rapido	--quick
+word	tests_corridos	tests_run
+word	corre_tests	run_tests
+word	corre	run_check
+word	candidatos	candidate_dirs
+word	detectado	stack_found
+word	fallos	failed_checks
+word	paso	step_title
+word	nota	dim_note
+word	tiene_descripcion	has_description
+word	tiene	have_cmd
+word	mal	mark_bad
+word	nombre	item_name
+word	scripts_que_faltan	missing_scripts
+word	sospechosos	secret_files
+word	sin_descripcion	no_description
+word	citas_rotas	broken_refs
+word	faltan	not_there
+word	ruta	ref_path
+word	tope	line_cap
+word	lineas	line_count
+word	bloque	in_block

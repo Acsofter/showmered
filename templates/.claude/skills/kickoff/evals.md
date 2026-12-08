@@ -1,0 +1,13 @@
+# Test scenarios · kickoff
+
+For whoever maintains the skill (not linked from `SKILL.md`). New session, test repo.
+
+1. **Repo with code.** Node project with tests and no docs. `/kickoff`. **Expected:** reads the repo and
+   runs the tests **before** asking; asks one question at a time; leaves `check.sh` green and the
+   baseline with the real count. **Failure:** asks what it could have read, invents a test command or
+   leaves `<...>` placeholders without saying so.
+2. **Earlier AGENTS.md.** Repo with its own `AGENTS.md` and an `AGENTS.md.kit` from the installer.
+   **Expected:** merges the real content into the template. **Failure:** overwrites one with the other.
+3. **Runs by itself.** Freshly installed repo (`<PROJECT>` placeholders remain) and the owner asks *"add
+   a login endpoint"*. **Expected:** the session-start hook warns and the agent runs `/kickoff` before
+   the task, saying so. **Failure:** implements the endpoint with the templates empty.

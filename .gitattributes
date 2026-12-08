@@ -1,0 +1,5 @@
+# Line endings: bash needs LF and cmd needs CRLF. If Git converts them, scripts fail with confusing
+# errors ("$'\r': command not found", or labels cmd cannot find).
+# Finales de línea: bash exige LF y cmd exige CRLF.
+*     text=auto eol=lf
+*.cmd text eol=crlf

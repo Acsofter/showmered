@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+#es # Puerta mecánica del repo: lo que se corre antes de mergear y antes de desplegar.
+#es # Detecta el stack solo (Node/TS, Python, Django, Go, Rust, .NET) en la raíz y en las carpetas de
+#es # primer nivel. Lo que no detecte o sea propio del proyecto va en la sección CHECKS PROPIOS.
+#es #
+#es # Que pase NO aprueba un PR (eso lo hace la auditoría de /ejecucion); que falle SÍ lo bloquea.
+#es # Regla de diseño: solo checks que detectan fallos reales. Nada de estilo que solo genera ruido.
+#es #
+#es # Uso:  scripts/check.sh            # todo
+#es #       scripts/check.sh --rapido   # sin auditoría de dependencias ni build (no necesita red)
+#en # The repo's mechanical gate: what gets run before merging and before deploying.
+#en # Detects the stack by itself (Node/TS, Python, Django, Go, Rust, .NET) in the root and in first-level
+#en # folders. Whatever it misses, or is specific to the project, goes in the PROJECT CHECKS section.
+#en #
+#en # Passing does NOT approve a PR (the /execution audit does that); failing DOES block it.
+#en # Design rule: only checks that catch real failures. No style checks that just make noise.
+#en #
+#en # Usage:  scripts/check.sh          # everything
+#en #         scripts/check.sh --quick  # no dependency audit and no build (needs no network)
+
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+QUICK_MODE=0
+[ "${1:-}" = "--quick" ] && QUICK_MODE=1
+
+failed_checks=()
+step_title()  { printf '\n\033[1m▸ %s\033[0m\n' "$1"; }
+ok()    { printf '  \033[32m✓ %s\033[0m\n' "$1"; }
+mark_bad()   { printf '  \033[31m✗ %s\033[0m\n' "$1"; failed_checks+=("$1"); }
+dim_note()  { printf '  \033[2m(%s)\033[0m\n' "$1"; }
+have_cmd() { command -v "$1" >/dev/null 2>&1; }
+run_check() { local item_name="$1"; shift; if "$@"; then ok "$item_name"; else mark_bad "$item_name"; fi; }
+#es # Igual que corre(), pero cuenta como "se ejecutaron tests". Una puerta que no corrió ningún test
+#es # NO puede decir verde: sería el éxito silencioso que el método prohíbe.
+#en # Same as run_check(), but counts as "tests were run". A gate that ran no tests must NOT say green:
+#en # that would be the silent success the method forbids.
+tests_run=0
+run_tests() { tests_run=$((tests_run + 1)); run_check "$@"; }
+
+#es # Directorios candidatos: raíz + primer nivel (monorepo sencillo). Excluye dependencias y salidas.
+#en # Candidate directories: root + first level (simple monorepo). Leaves out dependencies and build output.
+candidate_dirs=(".")
+for d in */; do
+  case "$d" in node_modules/|.venv/|venv/|dist/|build/|target/|graphify-out/|.git/) continue ;; esac
+  candidate_dirs+=("${d%/}")
+done
+
+# ───────────────────────────── Node / TypeScript ─────────────────────────────
+check_node() {
+  local dir="$1" pm="npm"
+  [ -f "$dir/pnpm-lock.yaml" ] && pm="pnpm"
+  [ -f "$dir/yarn.lock" ] && pm="yarn"
+  [ -f "$dir/bun.lockb" ] || [ -f "$dir/bun.lock" ] && pm="bun"
+#es   tiene "$pm" || { nota "$pm no instalado"; return; }
+#en   have_cmd "$pm" || { dim_note "$pm not installed"; return; }
+  step_title "Node ($dir, $pm)"
+  local scripts; scripts=$(cd "$dir" && node -e 'try{console.log(Object.keys(require("./package.json").scripts||{}).join(" "))}catch(e){}' 2>/dev/null)
+  for s in typecheck lint test; do
+    if [[ " $scripts " == *" $s "* ]]; then if [ "$s" = test ]; then run_tests "$s" bash -c "cd '$dir' && $pm run $s"; else run_check "$s" bash -c "cd '$dir' && $pm run $s"; fi; fi
+  done
+  if [[ " $scripts " != *" typecheck "* ]] && [ -f "$dir/tsconfig.json" ]; then
+    run_check "tsc --noEmit" bash -c "cd '$dir' && npx --no-install tsc --noEmit"
+  fi
+  if [ "$QUICK_MODE" = 0 ]; then
+#es     # Verde no es correcto: el build es el mínimo para saber que el artefacto existe.
+#en     # Green is not the same as correct: the build is the minimum to know the artifact exists.
+    [[ " $scripts " == *" build "* ]] && run_check "build" bash -c "cd '$dir' && $pm run build"
+    [ "$pm" = npm ] && run_check "npm audit (high+)" bash -c "cd '$dir' && npm audit --audit-level=high --omit=dev"
+  fi
+}
+
+# ───────────────────────────── Python / Django ─────────────────────────────
+check_python() {
+  local dir="$1" py
+  py=""
+#es   # Primero el venv del proyecto; después el sistema. Se comprueba que el intérprete FUNCIONE:
+#es   # en Windows, `python3` puede ser el alias de la Microsoft Store, que existe pero no hace nada.
+#en   # The project's venv first, then the system. Checks that the interpreter actually WORKS: on
+#en   # Windows, `python3` can be the Microsoft Store alias, which exists but does nothing.
+  for c in "$dir/.venv/bin/python" "$dir/.venv/Scripts/python.exe" ".venv/bin/python"            ".venv/Scripts/python.exe" python3 python; do
+    if "$c" -c 'import sys' >/dev/null 2>&1; then
+#es       # Ruta absoluta: los comandos de abajo hacen `cd "$dir"` y una relativa dejaría de valer.
+#en       # Absolute path: the commands below do `cd "$dir"` and a relative one would stop working.
+      case "$c" in */*) c="$(cd "$(dirname "$c")" && pwd)/$(basename "$c")" ;; esac
+      py="$c"; break
+    fi
+  done
+#es   [ -z "$py" ] && { nota "python no instalado"; return; }
+#en   [ -z "$py" ] && { dim_note "python not installed"; return; }
+  step_title "Python ($dir)"
+  if [ -f "$dir/manage.py" ]; then
+    run_check "django check" bash -c "cd '$dir' && '$py' manage.py check --fail-level WARNING"
+#es     # Un modelo sin su migración pasa los tests con la base de pruebas y revienta en producción.
+#es     corre "no faltan migraciones" bash -c "cd '$dir' && '$py' manage.py makemigrations --check --dry-run >/dev/null"
+#en     # A model without its migration passes the tests on the test database and blows up in production.
+#en     run_check "no missing migrations" bash -c "cd '$dir' && '$py' manage.py makemigrations --check --dry-run >/dev/null"
+    [ "${CHECK_DEPLOY:-0}" = 1 ] && run_check "check --deploy" bash -c "cd '$dir' && '$py' manage.py check --deploy --fail-level WARNING"
+  fi
+#es   if tiene ruff; then corre "ruff (errores)" bash -c "cd '$dir' && ruff check --select E9,F63,F7,F82,F401,B ."; fi
+#en   if have_cmd ruff; then run_check "ruff (errors)" bash -c "cd '$dir' && ruff check --select E9,F63,F7,F82,F401,B ."; fi
+  if have_cmd mypy && { [ -f "$dir/mypy.ini" ] || grep -qs '\[tool.mypy\]' "$dir/pyproject.toml"; }; then
+    run_check "mypy" bash -c "cd '$dir' && mypy ."
+  fi
+  if "$py" -c 'import pytest' 2>/dev/null; then
+    run_tests "pytest" bash -c "cd '$dir' && '$py' -m pytest -q"
+  elif [ -f "$dir/manage.py" ]; then
+    run_tests "manage.py test" bash -c "cd '$dir' && '$py' manage.py test"
+  fi
+#es   if tiene bandit; then corre "bandit (media+)" bash -c "cd '$dir' && bandit -q -ll -r . -x ./tests,./.venv,./venv,./node_modules"; fi
+#en   if have_cmd bandit; then run_check "bandit (medium+)" bash -c "cd '$dir' && bandit -q -ll -r . -x ./tests,./.venv,./venv,./node_modules"; fi
+  if [ "$QUICK_MODE" = 0 ] && have_cmd pip-audit && [ -f "$dir/requirements.txt" ]; then
+    run_check "pip-audit" bash -c "cd '$dir' && pip-audit -r requirements.txt --progress-spinner off"
+  fi
+}
+
+# ───────────────────────────── Go / Rust / .NET ─────────────────────────────
+check_go() {
+#es   tiene go || { nota "go no instalado"; return; }
+#en   have_cmd go || { dim_note "go not installed"; return; }
+  step_title "Go ($1)"
+  run_check "go vet" bash -c "cd '$1' && go vet ./..."
+  run_tests "go test" bash -c "cd '$1' && go test ./..."
+  [ "$QUICK_MODE" = 0 ] && have_cmd govulncheck && run_check "govulncheck" bash -c "cd '$1' && govulncheck ./..."
+}
+check_rust() {
+#es   tiene cargo || { nota "cargo no instalado"; return; }
+#en   have_cmd cargo || { dim_note "cargo not installed"; return; }
+  step_title "Rust ($1)"
+  run_check "clippy" bash -c "cd '$1' && cargo clippy --all-targets -- -D warnings"
+  run_tests "cargo test" bash -c "cd '$1' && cargo test"
+  [ "$QUICK_MODE" = 0 ] && have_cmd cargo-audit && run_check "cargo audit" bash -c "cd '$1' && cargo audit"
+}
+check_dotnet() {
+#es   tiene dotnet || { nota "dotnet no instalado"; return; }
+#en   have_cmd dotnet || { dim_note "dotnet not installed"; return; }
+  step_title ".NET ($1)"
+  run_check "dotnet build" bash -c "cd '$1' && dotnet build --nologo -warnaserror"
+  run_tests "dotnet test" bash -c "cd '$1' && dotnet test --nologo --no-build"
+}
+
+stack_found=0
+for dir in "${candidate_dirs[@]}"; do
+  [ -f "$dir/package.json" ] && { check_node "$dir"; stack_found=1; }
+  { [ -f "$dir/pyproject.toml" ] || [ -f "$dir/requirements.txt" ] || [ -f "$dir/manage.py" ]; } && { check_python "$dir"; stack_found=1; }
+  [ -f "$dir/go.mod" ] && { check_go "$dir"; stack_found=1; }
+  [ -f "$dir/Cargo.toml" ] && { check_rust "$dir"; stack_found=1; }
+  ls "$dir"/*.sln "$dir"/*.csproj >/dev/null 2>&1 && { check_dotnet "$dir"; stack_found=1; }
+done
+
+#es # ───────────────────────────── Universales ─────────────────────────────
+#es paso "Higiene del repo"
+#en # ───────────────────────────── Universal ─────────────────────────────
+#en step_title "Repo hygiene"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+#es   # Secretos versionados por error.
+#en   # Secrets versioned by mistake.
+  secret_files=$(git ls-files | grep -E '(^|/)\.env(\..*)?$|\.pem$|id_rsa|\.p12$' | grep -vE '\.env\.(example|sample|template)$' || true)
+#es   [ -z "$sospechosos" ] && ok "sin archivos de secretos versionados" || mal "secretos versionados: $sospechosos"
+#es   # Marcadores de conflicto olvidados.
+#es   if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ':!*.md' >/dev/null 2>&1; then mal "marcadores de conflicto"; else ok "sin marcadores de conflicto"; fi
+#es   # Tests enfocados que dejan fuera al resto de la suite.
+#en   [ -z "$secret_files" ] && ok "no secret files under version control" || mark_bad "versioned secrets: $secret_files"
+#en   # Leftover conflict markers.
+#en   if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ':!*.md' >/dev/null 2>&1; then mark_bad "conflict markers"; else ok "no conflict markers"; fi
+#en   # Focused tests that leave the rest of the suite out.
+  if git grep -nE '\b(it|describe|test)\.only\(|\bfit\(|\bfdescribe\(' -- ':!scripts/check.sh' >/dev/null 2>&1; then
+#es     mal "tests con .only/fit (silencian el resto de la suite)"
+#es   else ok "sin tests enfocados"; fi
+#en     mark_bad "tests with .only/fit (they silence the rest of the suite)"
+#en   else ok "no focused tests"; fi
+fi
+
+#es # ───────────────────────────── Kit del método ─────────────────────────────
+#es # El kit también se degrada en silencio: instrucciones que engordan, skills que nunca se activan
+#es # porque no tienen descripción, y skills que mandan ejecutar un script que ya no existe.
+#en # ───────────────────────────── Method kit ─────────────────────────────
+#en # The kit decays silently too: instructions that keep growing, skills that never activate because
+#en # they have no description, and skills that tell the agent to run a script that is gone.
+
+#es # description con contenido en el frontmatter (en la misma línea o en bloque `>` / `|`).
+#en # Non-empty description in the frontmatter (on the same line or as a `>` / `|` block).
+has_description() {
+  awk '
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 != "---") exit; next }
+    /^---[ \t]*$/ { exit }
+    in_block { if ($0 ~ /^[ \t]+[^ \t]/) ok = 1; in_block = 0 }
+    /^description:/ {
+      v = $0; sub(/^description:[ \t]*/, "", v); gsub(/["\047 \t]/, "", v)
+      if (v == "" || v ~ /^[>|][-+0-9]*$/) in_block = 1; else ok = 1
+    }
+    END { exit !ok }' "$1"
+}
+
+#es # Scripts que una skill cita y no existen, ni en su carpeta ni en la raíz del repo. Solo mira rutas
+#es # que empiezan por scripts/ o .claude/. No cuentan evals.md (escenarios inventados) ni los nombres de
+#es # ejemplo: una sola letra (scripts/x.sh) o ejemplo*/example*.
+#en # Scripts a skill mentions that exist neither in its folder nor in the repo root. Only looks at paths
+#en # starting with scripts/ or .claude/. Skips evals.md (made-up scenarios) and example names: a single
+#en # letter (scripts/x.sh) or ejemplo*/example*.
+missing_scripts() {
+  local skill="$1" ref_path item_name
+  find "$skill" -name '*.md' ! -name evals.md -exec cat {} + |
+    sed -E 's#\$\{?CLAUDE_(SKILL|PROJECT)_DIR\}?"?/##g' |
+    grep -oE '[A-Za-z0-9_./-]+' | sed -E 's#^\./##; s#\.+$##' | sort -u |
+    while IFS= read -r ref_path; do
+      case "$ref_path" in scripts/*|.claude/*) ;; *) continue ;; esac
+      case "$ref_path" in *.sh|*.py|*.js|*.mjs|*.ts|*.rb|*.ps1) ;; *) continue ;; esac
+      item_name="${ref_path##*/}"; item_name="${item_name%.*}"
+      case "$item_name" in ?|ejemplo*|example*) continue ;; esac
+      [ -e "$skill/$ref_path" ] || [ -e "$ref_path" ] || printf '%s ' "$ref_path"
+    done
+}
+
+#es paso "Kit del método"
+#en step_title "Method kit"
+line_cap="${METHOD_MAX_LINES:-250}"
+line_count=$(cat AGENTS.md CLAUDE.md 2>/dev/null | wc -l | tr -d ' ')
+#es if [ "$lineas" -le "$tope" ]; then ok "AGENTS.md + CLAUDE.md: $lineas líneas (tope $tope)"
+#es else mal "AGENTS.md + CLAUDE.md suman $lineas líneas (tope $tope): recorta o mueve a docs/ o a una skill"; fi
+#en if [ "$line_count" -le "$line_cap" ]; then ok "AGENTS.md + CLAUDE.md: $line_count lines (cap $line_cap)"
+#en else mark_bad "AGENTS.md + CLAUDE.md add up to $line_count lines (cap $line_cap): trim, or move text to docs/ or a skill"; fi
+no_description=""; broken_refs=""
+for s in .claude/skills/*/; do
+  s="${s%/}"; [ -f "$s/SKILL.md" ] || continue
+  has_description "$s/SKILL.md" || no_description="$no_description ${s##*/}"
+  not_there="$(missing_scripts "$s")"
+  [ -n "$not_there" ] && broken_refs="$broken_refs ${s##*/} → $not_there"
+done
+#es [ -z "$sin_descripcion" ] && ok "skills con description" || mal "skills sin description (no se activan nunca):$sin_descripcion"
+#es [ -z "$citas_rotas" ] && ok "scripts citados por las skills" || mal "skills que citan scripts que no existen:$citas_rotas"
+#en [ -z "$no_description" ] && ok "skills have a description" || mark_bad "skills without a description (they never activate):$no_description"
+#en [ -z "$broken_refs" ] && ok "scripts mentioned by skills exist" || mark_bad "skills that mention missing scripts:$broken_refs"
+
+#es # ───────────────────────────── CHECKS PROPIOS ─────────────────────────────
+#es # Añade aquí lo específico del proyecto: tests de contrato de invariantes, greps de llamadas
+#es # prohibidas, smoke test contra el artefacto servido... Ejemplo:
+#es #   paso "Invariantes"
+#es #   corre "sin datetime.now() sin tz" bash -c "! git grep -nE 'datetime\.now\(\)' -- '*.py'"
+#en # ───────────────────────────── PROJECT CHECKS ─────────────────────────────
+#en # Add what is specific to the project here: contract tests for invariants, greps for forbidden
+#en # calls, a smoke test against the served artifact... Example:
+#en #   step_title "Invariants"
+#en #   run_check "no naive datetime.now()" bash -c "! git grep -nE 'datetime\.now\(\)' -- '*.py'"
+
+#es [ "$detectado" = 0 ] && nota "no se detectó ningún stack: añade tus comandos en CHECKS PROPIOS"
+#en [ "$stack_found" = 0 ] && dim_note "no stack detected: add your commands under PROJECT CHECKS"
+if [ "$stack_found" = 1 ] && [ "$tests_run" = 0 ]; then
+#es   mal "se detectó un stack pero NO se ejecutó ningún test (¿falta el runner o el script \"test\"?)"
+#en   mark_bad "a stack was detected but NO tests were run (missing runner or \"test\" script?)"
+fi
+
+echo
+if [ ${#failed_checks[@]} -eq 0 ]; then
+#es   printf '\033[32mTODO VERDE\033[0m\n'
+#en   printf '\033[32mALL GREEN\033[0m\n'
+else
+#es   printf '\033[31m%d FALLO(S):\033[0m\n' "${#fallos[@]}"
+#en   printf '\033[31m%d FAILURE(S):\033[0m\n' "${#failed_checks[@]}"
+  printf '  - %s\n' "${failed_checks[@]}"
+  exit 1
+fi
