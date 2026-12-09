@@ -145,15 +145,31 @@ while IFS= read -r -d '' rel; do
   else cp "$src" "$dst.kit"; conflicts+=("$rel"); fi
 done < <(cd "$STAGE" && find . -type f -print0)
 
-# .gitignore / .gitattributes: append the fragment only if it is not there yet.
-# append_fragment <file> <pattern that proves it is there> <fragment>
+# .gitignore / .gitattributes: adds the fragment's rules that are not there yet, one by one. A project that
+# already had one of them (graphify-out/, or its own `eol=lf` rule) still gets the rest, and an update of the
+# kit adds the new ones. The whole fragment, comments included, only goes in when none of its rules was there.
+# append_fragment <file> <fragment>
 append_fragment() {
-  grep -qs "$2" "$TARGET/$1" && return
-  { if [ -s "$TARGET/$1" ]; then echo; fi; render "$3"; } >> "$TARGET/$1"
+  local file="$TARGET/$1" line rules=0 missing=()
+  render "$2" > "$WORK/fragment"
+  while IFS= read -r line; do
+    case "$line" in ''|'#'*) continue ;; esac
+    rules=$((rules + 1))
+    [ -f "$file" ] && tr -d '\r' < "$file" | grep -qxF -- "$line" || missing+=("$line")
+  done < "$WORK/fragment"
+  [ ${#missing[@]} -gt 0 ] || return 0
+  {
+    if [ -s "$file" ]; then echo; fi
+    if [ ${#missing[@]} = "$rules" ]; then cat "$WORK/fragment"
+    else
+      say "# Añadido por el kit del método" "# Added by the method kit"
+      printf '%s\n' "${missing[@]}"
+    fi
+  } >> "$file"
   say "· $1 actualizado" "· $1 updated"
 }
-append_fragment .gitignore '^graphify-out/' gitignore.fragment
-append_fragment .gitattributes 'eol=lf' gitattributes.fragment
+append_fragment .gitignore gitignore.fragment
+append_fragment .gitattributes gitattributes.fragment
 
 # ── 3. Report ──
 say "· $copied archivo(s) copiados en $TARGET" "· $copied file(s) copied to $TARGET"

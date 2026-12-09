@@ -104,3 +104,4 @@ word	ruta	ref_path
 word	tope	line_cap
 word	lineas	line_count
 word	bloque	in_block
+word	sin_fecha	undated

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #es # SessionStart: lo que imprime aquí entra como contexto de la sesión.
 #es # Objetivo: que ninguna sesión empiece sin saber "dónde quedamos", sin gastar una vuelta en leerlo.
-#es # Barato a propósito: unas 60 líneas como mucho. Si quieres más, que la sesión lea el archivo.
+#es # Barato a propósito: cada bloque lleva su tope de líneas. Si quieres más, que la sesión lea el archivo.
 #en # SessionStart: whatever this prints enters the session as context.
 #en # Goal: no session starts without knowing "where we left off", and without spending a turn reading it.
-#en # Cheap on purpose: about 60 lines at most. If you want more, let the session read the file.
+#en # Cheap on purpose: every block has a cap on its lines. If you want more, let the session read the file.
 
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 #es cat >/dev/null  # consumir stdin
@@ -35,7 +35,9 @@ if [ -n "$open_loops" ]; then
   echo
 #es   echo "### Loops con ítems pendientes"
 #en   echo "### Loops with open items"
-  for f in $open_loops; do
+#es   # Línea a línea: un nombre con espacios es un solo archivo.
+#en   # Line by line: a name with spaces is a single file.
+  printf '%s\n' "$open_loops" | head -10 | while IFS= read -r f; do
 #es     echo "- $f: $(grep -c '^### \[ \]' "$f") pendiente(s); siguiente: $(grep -m1 '^### \[ \]' "$f" | sed 's/^### \[ \] //')"
 #en     echo "- $f: $(grep -c '^### \[ \]' "$f") open; next: $(grep -m1 '^### \[ \]' "$f" | sed 's/^### \[ \] //')"
   done
