@@ -305,6 +305,17 @@ done
 #en [ -z "$no_description" ] && ok "skills have a description" || mark_bad "skills without a description (they never activate):$no_description"
 #en [ -z "$broken_refs" ] && ok "scripts mentioned by skills exist" || mark_bad "skills that mention missing scripts:$broken_refs"
 
+#es # Con un CLAUDE.md delante, Claude Code solo lee AGENTS.md si CLAUDE.md lo importa (@AGENTS.md): sin esa
+#es # línea, las reglas de AGENTS.md dejan de llegar al agente sin que nada avise.
+#en # With a CLAUDE.md present, Claude Code only reads AGENTS.md if CLAUDE.md imports it (@AGENTS.md): without
+#en # that line, the rules in AGENTS.md stop reaching the agent and nothing says so.
+if [ -f AGENTS.md ] && [ -f CLAUDE.md ]; then
+#es   if tr -d '\r' < CLAUDE.md | grep -q '^@AGENTS\.md'; then ok "CLAUDE.md importa AGENTS.md"
+#es   else mal "CLAUDE.md no importa AGENTS.md: añade una línea @AGENTS.md o Claude Code no lo leerá"; fi
+#en   if tr -d '\r' < CLAUDE.md | grep -q '^@AGENTS\.md'; then ok "CLAUDE.md imports AGENTS.md"
+#en   else mark_bad "CLAUDE.md does not import AGENTS.md: add an @AGENTS.md line or Claude Code will not read it"; fi
+fi
+
 #es # La bitácora, con las entradas nuevas arriba: el hook de inicio solo enseña las dos primeras, y con el
 #es # orden roto la sesión arranca con lo viejo.
 #en # The journal, with new entries on top: the session-start hook only shows the first two, and with the

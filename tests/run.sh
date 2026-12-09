@@ -383,6 +383,10 @@ exit 0
   expect "$1 check: over the default cap" 1 chk
   export "$MAX=1000"; expect "$1 check: raised cap" 0 chk; unset "$MAX"
   cp "$TMP/claude" "$p/CLAUDE.md"
+  # With a CLAUDE.md present, Claude Code only reads AGENTS.md through its @AGENTS.md import
+  grep -v '^@AGENTS.md' "$TMP/claude" > "$p/CLAUDE.md"
+  expect "$1 check: CLAUDE.md without @AGENTS.md" 1 chk; says "$1 no import" "@AGENTS.md"
+  cp "$TMP/claude" "$p/CLAUDE.md"
   # The journal has its new entries on top (the session-start hook only shows the first two)
   cp "$p/$JOURNAL" "$TMP/journal"
   printf '# J\n\n## 2025-02-01 — new\n\n## 2024-01-01 — old\n' > "$p/$JOURNAL"; expect "$1 check: journal in order" 0 chk
