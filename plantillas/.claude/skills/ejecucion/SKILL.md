@@ -196,6 +196,10 @@ Lo que no se negocia, aunque tengas prisa:
 **candidatos**: cada uno se confirma con un test o un comando antes de devolverlo al agente. Un
 revisor con contexto limpio encuentra cosas que tú, que escribiste el prompt, ya no ves.
 
+Si **gstack** está instalado, su `/review` sustituye al subagente `auditor` en la revisión del diff
+(está medido; ver `docs/HERRAMIENTAS.md`). El resto de esta fase no cambia: tú corres la suite y
+compruebas el alcance negativo y los invariantes del proyecto, que gstack no conoce.
+
 Para auditar sin ensuciar la rama principal, usa un **worktree** de la rama del PR. Acuérdate de
 retirarlo al terminar: mientras exista, retiene la rama y el borrado tras el merge falla.
 

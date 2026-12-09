@@ -9,6 +9,7 @@
 | graphify | <yes/no> | Package: machine · graph and hooks: **repo** |
 | MCP servers | <which> | `.mcp.json` (**repo**) or user config (machine) |
 | Superpowers | <yes/no> | Plugin: machine · specs and plans: **repo** (`docs/superpowers/`) |
+| gstack | <yes/no> | Skills: machine (`~/.claude/skills/gstack`) |
 
 ---
 
@@ -97,3 +98,17 @@ as with any third-party skill.
   you on each task commit; inside a plan, carry on and write the entry at the end.
 - **What wins:** Superpowers itself says that `CLAUDE.md` and `AGENTS.md` take precedence over its
   skills. That is why the two rules that must not be skipped (audit and journal) are also in `CLAUDE.md`.
+
+---
+
+## gstack (review before merging)
+
+[gstack](https://github.com/garrytan/gstack) is a set of skills to discuss an idea, review a diff,
+test in a real browser and open a PR with its evidence. Unlike the rest, it publishes measurements
+against the same model without it ([gstack-evals](https://github.com/garrytan/gstack-evals)).
+
+- **Its `/review` replaces the `auditor` subagent** in the audit phase of `/execution`. The
+  audit itself stays: the suite run by whoever decides, the negative scope and the invariants.
+- **Do not stack what overlaps.** Its command guard overlaps `bash-guard`, and `/office-hours`
+  overlaps `/viability`: keep one of each, so the same thing is not checked twice per session.
+- It needs Bun (and Node on Windows) and lives on the machine, not in the repo.

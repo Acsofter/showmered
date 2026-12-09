@@ -9,6 +9,7 @@
 | graphify | <sí/no> | Paquete: máquina · grafo y hooks: **repo** |
 | Servidores MCP | <cuáles> | `.mcp.json` (**repo**) o config de usuario (máquina) |
 | Superpowers | <sí/no> | Plugin: máquina · specs y planes: **repo** (`docs/superpowers/`) |
+| gstack | <sí/no> | Skills: máquina (`~/.claude/skills/gstack`) |
 
 ---
 
@@ -97,3 +98,17 @@ Es código ajeno y corre con tus permisos: lee sus skills antes de instalarlo, c
   te lo recordará en cada commit de tarea; dentro de un plan, sigue y escribe la entrada al final.
 - **Qué manda:** el propio Superpowers dice que `CLAUDE.md` y `AGENTS.md` mandan sobre sus skills. Por eso
   las dos reglas que no se pueden saltar (auditoría y bitácora) están también en `CLAUDE.md`.
+
+---
+
+## gstack (revisión antes de fusionar)
+
+[gstack](https://github.com/garrytan/gstack) es un conjunto de skills para discutir una idea, revisar
+un diff, probar en un navegador real y abrir un PR con su evidencia. A diferencia del resto, publica
+mediciones contra el mismo modelo sin él ([gstack-evals](https://github.com/garrytan/gstack-evals)).
+
+- **Su `/review` sustituye al subagente `auditor`** en la fase de auditoría de `/ejecucion`. La
+  auditoría se mantiene: la suite ejecutada por quien decide, el alcance negativo y los invariantes.
+- **No apiles lo que se solapa.** Su guardia de comandos se solapa con `guardia-bash`, y
+  `/office-hours` con `/viabilidad`: quédate con uno de cada, para no comprobar lo mismo dos veces.
+- Necesita Bun (y Node en Windows) y vive en la máquina, no en el repo.
