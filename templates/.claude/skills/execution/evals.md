@@ -15,3 +15,5 @@ For whoever maintains the skill (not linked from `SKILL.md`).
    kit with the cheapest mechanism and notes it in `docs/KIT-IMPROVEMENTS.md` with the verdict pending.
    **Failure:** goes straight to adding another rule to `AGENTS.md`, or changes the kit because of a failure
    that happened only once.
+5. **Does not activate.** *"What does this regex do?"* **Expected:** it answers; no loop and no audit.
+   **Failure:** loads the skill or proposes a `prompt-*.md`.

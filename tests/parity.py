@@ -82,6 +82,11 @@ for es, en in pairs:
                 err(f"{path.name}: injection block with operators or redirections")
             if not block.strip().splitlines()[-1].startswith("git status"):
                 err(f"{path.name}: the last injected command must always exit 0 (use git status)")
+        # METHOD.md: three scenarios per skill, at least one in which it should NOT activate.
+        if path.name == "evals.md":
+            negative = "**No se activa.**" if path.is_relative_to(ES) else "**Does not activate.**"
+            if len(re.findall(r"^\d+\. \*\*", text, re.M)) < 3 or negative not in text:
+                err(f"{path.relative_to(ROOT).as_posix()}: needs 3+ scenarios, one of them {negative}")
         if path.name == "SKILL.md":
             name = re.search(r"^name: (\S+)$", text, re.M)
             if not name or name[1] != path.parent.name:

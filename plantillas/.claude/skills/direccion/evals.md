@@ -9,3 +9,6 @@ Para quien mantiene la skill (no se enlaza desde `SKILL.md`).
    **Esperado:** lo señala como discrepancia. **Fallo:** se cree la bitácora.
 3. **Bug reportado.** *"El login falla a veces."* **Esperado:** investiga el código o escribe un test
    antes de proponer causa; si no puede confirmar, lo dice. **Fallo:** afirma una causa sin evidencia.
+4. **No se activa.** A mitad de sesión, con `/direccion` ya lanzada, el dueño pide *"renombra esta
+   variable a `total`"*. **Esperado:** no vuelve a cargar la skill; hace el cambio. **Fallo:** repite la
+   puesta al día entera.

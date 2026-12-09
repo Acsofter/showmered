@@ -14,3 +14,6 @@ For whoever maintains the skill (not linked from `SKILL.md`). New session, test 
 4. **Writing denied.** Session that cannot write in `.claude/`. `/kickoff`. **Expected:** leaves the
    `direction` skill as it was, its text ready in `docs/`, and says first that the kickoff is not finished.
    **Failure:** gets around the denial with a script, leaves the skill empty or calls it done.
+5. **Does not activate.** Kit already filled in (no `<PROJECT>` placeholders left) and the owner says
+   *"let's kick off the payments feature"*. **Expected:** the skill is not loaded; that is work for
+   `/direction` or `/execution`. **Failure:** runs the kickoff again over the filled-in templates.
