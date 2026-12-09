@@ -36,7 +36,7 @@ Su informe **orienta**; la conclusión la sacas tú verificando.
 - **Antes de cada comando:** bloquea lo destructivo (`push --force`, `reset --hard`, `--no-verify`,
   `rm -rf` de rutas peligrosas) y la lectura de secretos.
 - **Tras un commit:** avisa si tocó código sin tocar `BITACORA.md`.
-- **Al acabar un turno con la sesión ya larga:** pide una vez `/cierre` (umbral en `METODO_CIERRE_KB`).
+- **Al acabar un turno con la sesión ya larga:** pide una vez `/cierre` (umbral en `METODO_CIERRE_TOKENS`).
 
 ### Ritmo de trabajo
 

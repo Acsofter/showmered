@@ -7,7 +7,7 @@ KIT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 export TMPDIR="$TMP"
-unset KIT_LANG METODO_CIERRE_KB METHOD_HANDOFF_KB METODO_MAX_LINEAS METHOD_MAX_LINES CLAUDE_PROJECT_DIR
+unset KIT_LANG METODO_CIERRE_KB METHOD_HANDOFF_KB METODO_CIERRE_TOKENS METHOD_HANDOFF_TOKENS METODO_MAX_LINEAS METHOD_MAX_LINES CLAUDE_PROJECT_DIR
 
 PY=""
 for c in python3 python; do "$c" -c 'import json' >/dev/null 2>&1 && { PY="$c"; break; }; done
@@ -51,7 +51,7 @@ install_with() {
 names_es() {
   JOURNAL=BITACORA.md KICKOFF=/arranque DIRECTION=/direccion HANDOFF=/cierre PLACEHOLDER='<PROYECTO>'
   START=inicio-sesion GUARD=guardia-bash COMMIT=bitacora-en-commit STOP=cierre-sugerido
-  KB=METODO_CIERRE_KB MAX=METODO_MAX_LINEAS QUICK=--rapido GREEN="TODO VERDE" NOTESTS="NO se ejecut"
+  KB=METODO_CIERRE_KB TOKENS=METODO_CIERRE_TOKENS MAX=METODO_MAX_LINEAS QUICK=--rapido GREEN="TODO VERDE" NOTESTS="NO se ejecut"
   VIAB=docs/00-VIABILIDAD.md OVERDUE="Criterios de parada vencidos" IMPROVE=docs/MEJORAS-KIT.md
   BACKUP=antes-del-kit BLOCKED=BLOQUEADO OTHER=en DIRSKILL=direccion
   OWN="CHECKS PROPIOS" RUNCHECK=corre RUNTESTS=corre_tests
@@ -59,7 +59,7 @@ names_es() {
 names_en() {
   JOURNAL=JOURNAL.md KICKOFF=/kickoff DIRECTION=/direction HANDOFF=/handoff PLACEHOLDER='<PROJECT>'
   START=session-start GUARD=bash-guard COMMIT=journal-on-commit STOP=suggest-handoff
-  KB=METHOD_HANDOFF_KB MAX=METHOD_MAX_LINES QUICK=--quick GREEN="ALL GREEN" NOTESTS="NO tests were run"
+  KB=METHOD_HANDOFF_KB TOKENS=METHOD_HANDOFF_TOKENS MAX=METHOD_MAX_LINES QUICK=--quick GREEN="ALL GREEN" NOTESTS="NO tests were run"
   VIAB=docs/00-VIABILITY.md OVERDUE="Overdue stop criteria" IMPROVE=docs/KIT-IMPROVEMENTS.md
   BACKUP=before-kit BLOCKED=BLOCKED OTHER=es DIRSKILL=direction
   OWN="PROJECT CHECKS" RUNCHECK=run_check RUNTESTS=run_tests
@@ -216,7 +216,36 @@ test_hooks() { # <lang>
   expect "$1 stop: already continuing" 0 run_hook "$STOP" "$(stop_json "$1-b" true)"
   expect "$1 stop: long session" 2 run_hook "$STOP" "$(stop_json "$1-b" false)"; says "$1 stop message" "$HANDOFF"
   expect "$1 stop: only once per session" 0 run_hook "$STOP" "$(stop_json "$1-b" false)"
-  unset "$KB" CLAUDE_PROJECT_DIR
+  unset "$KB"
+
+  # Long session, with the real token count Claude Code writes in the transcript
+  usage() { # usage <cache-read tokens> <isSidechain> <model>
+    printf '{"isSidechain":%s,"message":{"model":"%s","type":"message","content":[{"type":"text","text":"a \\"usage\\":{\\"input_tokens\\":999999}"}],"usage":{"input_tokens":2,"cache_creation_input_tokens":300,"cache_read_input_tokens":%s,"output_tokens":700,"iterations":[{"input_tokens":2,"cache_read_input_tokens":%s}]}},"type":"assistant"}
+' "$2" "$3" "$1" "$1"
+  }
+  { head -c 921600 /dev/zero | tr ' ' 'a'; echo; usage 50000 false claude-x; } > "$TMP/transcript"
+  expect "$1 stop: big transcript, few tokens" 0 run_hook "$STOP" "$(stop_json "$1-c" false)"
+  export "$KB=10"
+  expect "$1 stop: an explicit KB threshold still counts" 2 run_hook "$STOP" "$(stop_json "$1-d" false)"
+  unset "$KB"
+  export "$TOKENS=51001"
+  expect "$1 stop: tokens just over the threshold" 2 run_hook "$STOP" "$(stop_json "$1-e" false)"
+  export "$TOKENS=51003"
+  expect "$1 stop: tokens just under the threshold" 0 run_hook "$STOP" "$(stop_json "$1-f" false)"
+  unset "$TOKENS"
+  usage 130000 false claude-x > "$TMP/transcript"
+  expect "$1 stop: small transcript, many tokens" 2 run_hook "$STOP" "$(stop_json "$1-g" false)"; says "$1 stop tokens message" "131002"
+  usage 50000 false claude-x >> "$TMP/transcript"
+  expect "$1 stop: the last count wins (compacted session)" 0 run_hook "$STOP" "$(stop_json "$1-h" false)"
+  usage 130000 true claude-x >> "$TMP/transcript"
+  printf '{"type":"user","toolUseResult":{"usage":{"input_tokens":990000}}}
+' >> "$TMP/transcript"
+  expect "$1 stop: subagent tokens do not count" 0 run_hook "$STOP" "$(stop_json "$1-i" false)"
+  { usage 130000 false claude-x; usage 0 false '<synthetic>'; } > "$TMP/transcript"
+  expect "$1 stop: error notices do not reset the count" 2 run_hook "$STOP" "$(stop_json "$1-j" false)"
+  head -c 921600 /dev/zero | tr ' ' 'a' > "$TMP/transcript"
+  expect "$1 stop: without token counts, falls back to KB" 2 run_hook "$STOP" "$(stop_json "$1-k" false)"
+  unset CLAUDE_PROJECT_DIR
 
   # Injection blocks: they parse and the last command exits 0, in bash and in Windows PowerShell 5.1
   local f block n=0

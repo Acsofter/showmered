@@ -142,8 +142,10 @@ After that, the working cycle:
 
 The **why** of each piece is in [`METHOD.md`](METHOD.md). **Read it once.**
 
-Two environment variables adjust thresholds: `METHOD_HANDOFF_KB` (session size from which `/handoff` is
-requested, 800 by default) and `METHOD_MAX_LINES` (cap for `AGENTS.md` + `CLAUDE.md`, 250 by default).
+Environment variables adjust thresholds: `METHOD_HANDOFF_TOKENS` (context tokens from which `/handoff` is
+requested, read from the transcript, 120000 by default), `METHOD_HANDOFF_KB` (transcript size used instead when
+it has no token counts, 800 by default) and `METHOD_MAX_LINES` (cap for `AGENTS.md` + `CLAUDE.md`, 250 by
+default).
 
 ### Names in the Spanish version
 
@@ -158,7 +160,7 @@ requested, 800 by default) and `METHOD_MAX_LINES` (cap for `AGENTS.md` + `CLAUDE
 | `/handoff` | `/cierre` |
 | `explorer`, `auditor`, `silent-failures` | `explorador`, `auditor`, `fallos-silenciosos` |
 | `JOURNAL.md` | `BITACORA.md` |
-| `METHOD_HANDOFF_KB`, `METHOD_MAX_LINES` | `METODO_CIERRE_KB`, `METODO_MAX_LINEAS` |
+| `METHOD_HANDOFF_TOKENS`, `METHOD_HANDOFF_KB`, `METHOD_MAX_LINES` | `METODO_CIERRE_TOKENS`, `METODO_CIERRE_KB`, `METODO_MAX_LINEAS` |
 
 Every other file is listed in [`shared/names.tsv`](shared/names.tsv).
 

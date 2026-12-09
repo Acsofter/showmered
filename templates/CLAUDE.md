@@ -36,7 +36,7 @@ Their report **points the way**; you draw the conclusion by verifying.
 - **Before each command:** blocks destructive ones (`push --force`, `reset --hard`, `--no-verify`,
   `rm -rf` on dangerous paths) and reading secrets.
 - **After a commit:** warns if it touched code without touching `JOURNAL.md`.
-- **When a turn ends in a long session:** asks once for `/handoff` (threshold in `METHOD_HANDOFF_KB`).
+- **When a turn ends in a long session:** asks once for `/handoff` (threshold in `METHOD_HANDOFF_TOKENS`).
 
 ### Working rhythm
 

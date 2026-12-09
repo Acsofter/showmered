@@ -55,6 +55,7 @@ word	EJEMPLO	EXAMPLE
 word	<PROYECTO>	<PROJECT>
 word	skills/direccion/	skills/direction/
 word	METODO_CIERRE_KB	METHOD_HANDOFF_KB
+word	METODO_CIERRE_TOKENS	METHOD_HANDOFF_TOKENS
 word	METODO_MAX_LINEAS	METHOD_MAX_LINES
 word	metodo-cierre-	method-handoff-
 word	sin-id	no-id
@@ -72,6 +73,9 @@ word	hecho	commit_ts
 word	archivos	changed_files
 word	codigo	code_files
 word	umbral_kb	threshold_kb
+word	umbral_tokens	threshold_tokens
+word	tokens_contexto	context_tokens
+word	linea_uso	usage_line
 word	marca	marker_file
 word	sesion	session_key
 word	pendientes	open_loops
