@@ -35,5 +35,7 @@ It checks that both languages have the same files and the same structure and tha
 and it really tries the installations, the hooks and `check.sh` in temporary folders. It does not test whether
 a skill activates or helps: that is what the `evals.md` files are for, in new sessions, first without the
 skill and then with it.
+`python tests/evals_json.py <skill folder>` turns one into `evals/evals.json`, the format skill-creator
+runs; `evals.md` stays the source.
 
 Commits use Conventional Commits.

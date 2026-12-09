@@ -7,6 +7,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from evals_json import parse as parse_evals  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 ES, EN = ROOT / "plantillas", ROOT / "templates"
 # Paths the docs mention that only exist later, or never (examples).
@@ -87,6 +90,10 @@ for es, en in pairs:
             negative = "**No se activa.**" if path.is_relative_to(ES) else "**Does not activate.**"
             if len(re.findall(r"^\d+\. \*\*", text, re.M)) < 3 or negative not in text:
                 err(f"{path.relative_to(ROOT).as_posix()}: needs 3+ scenarios, one of them {negative}")
+            try:
+                parse_evals(text)
+            except ValueError as e:
+                err(f"{path.relative_to(ROOT).as_posix()}: tests/evals_json.py cannot read it ({e})")
         if path.name == "SKILL.md":
             name = re.search(r"^name: (\S+)$", text, re.M)
             if not name or name[1] != path.parent.name:
