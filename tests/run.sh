@@ -289,6 +289,29 @@ test_check() { # <lang>
   expect "$1 check: setup.py, tests pass" 0 chk; says "$1 setup.py" "Python (.)"; says "$1 setup.py" "$GREEN"
   export FAKE_PYTEST=1; expect "$1 check: setup.py, tests fail" 1 chk; says "$1 setup.py" "pytest"; unset FAKE_PYTEST
   rm -r "$p/setup.py" "$p/.venv"
+  # The interpreter that has pytest wins: an active venv (on Windows it only has `python`), else the
+  # system `python` before a `python3` without pytest
+  printf 'from setuptools import setup
+
+setup()
+' > "$p/setup.py"
+  mkdir -p "$TMP/sysbin" "$TMP/venv/bin"
+  printf '#!/bin/sh
+case "$*" in *"import pytest"*) exit 1 ;; esac
+exit 0
+' > "$TMP/sysbin/python3"
+  printf '#!/bin/sh
+case "$*" in *pytest\ -q*) exit "${FAKE_PYTEST:-0}" ;; esac
+exit 0
+' > "$TMP/venv/bin/python"
+  chmod +x "$TMP/sysbin/python3" "$TMP/venv/bin/python"
+  in_venv() { PATH="$TMP/sysbin:$PATH" VIRTUAL_ENV="$TMP/venv" chk; }
+  expect "$1 check: active venv before python3 without pytest" 0 in_venv; says "$1 active venv" "$GREEN"
+  export FAKE_PYTEST=1; expect "$1 check: active venv, tests fail" 1 in_venv; unset FAKE_PYTEST
+  cp "$TMP/venv/bin/python" "$TMP/sysbin/python"
+  on_path() { PATH="$TMP/sysbin:$PATH" chk; }
+  expect "$1 check: python with pytest before python3 without it" 0 on_path; says "$1 python on PATH" "$GREEN"
+  rm -r "$p/setup.py" "$TMP/sysbin" "$TMP/venv"
   # Project's own commands: a plain check is not a test, a test is
   own() { awk -v mark="─ $OWN ─" -v line="$1" '{ print } index($0, mark) { print line }' "$p/scripts/check.sh" > "$TMP/f" && cat "$TMP/f" > "$p/scripts/check.sh"; }
   own "$RUNCHECK 'own check' true"

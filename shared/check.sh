@@ -74,18 +74,28 @@ check_node() {
 check_python() {
   local dir="$1" py
   py=""
-#es   # Primero el venv del proyecto; después el sistema. Se comprueba que el intérprete FUNCIONE:
-#es   # en Windows, `python3` puede ser el alias de la Microsoft Store, que existe pero no hace nada.
-#en   # The project's venv first, then the system. Checks that the interpreter actually WORKS: on
-#en   # Windows, `python3` can be the Microsoft Store alias, which exists but does nothing.
-  for c in "$dir/.venv/bin/python" "$dir/.venv/Scripts/python.exe" ".venv/bin/python"            ".venv/Scripts/python.exe" python3 python; do
+#es   # Primero el venv del proyecto y después el activo ($VIRTUAL_ENV): en Windows solo traen `python`.
+#es   # Se comprueba que el intérprete FUNCIONE: en Windows, `python3` puede ser el alias de la Microsoft
+#es   # Store, que existe pero no hace nada.
+#en   # The project's venv first, then the active one ($VIRTUAL_ENV): on Windows they only have `python`.
+#en   # Checks that the interpreter actually WORKS: on Windows, `python3` can be the Microsoft Store alias,
+#en   # which exists but does nothing.
+  for c in "$dir/.venv/bin/python" "$dir/.venv/Scripts/python.exe" ".venv/bin/python" ".venv/Scripts/python.exe"            ${VIRTUAL_ENV:+"$VIRTUAL_ENV/bin/python" "$VIRTUAL_ENV/Scripts/python.exe"}; do
     if "$c" -c 'import sys' >/dev/null 2>&1; then
 #es       # Ruta absoluta: los comandos de abajo hacen `cd "$dir"` y una relativa dejaría de valer.
 #en       # Absolute path: the commands below do `cd "$dir"` and a relative one would stop working.
-      case "$c" in */*) c="$(cd "$(dirname "$c")" && pwd)/$(basename "$c")" ;; esac
-      py="$c"; break
+      py="$(cd "$(dirname "$c")" && pwd)/$(basename "$c")"; break
     fi
   done
+#es   # Sin venv, el del sistema que tenga pytest; si ninguno lo tiene, el primero que funcione.
+#en   # Without a venv, the system one that has pytest; if none has it, the first one that works.
+  if [ -z "$py" ]; then
+    for c in python python3; do
+      "$c" -c 'import sys' >/dev/null 2>&1 || continue
+      [ -z "$py" ] && py="$c"
+      if "$c" -c 'import pytest' >/dev/null 2>&1; then py="$c"; break; fi
+    done
+  fi
 #es   [ -z "$py" ] && { nota "python no instalado"; return; }
 #en   [ -z "$py" ] && { dim_note "python not installed"; return; }
   step_title "Python ($dir)"
