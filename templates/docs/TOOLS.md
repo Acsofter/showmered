@@ -8,6 +8,8 @@
 |------|--------------|----------------|
 | graphify | <yes/no> | Package: machine · graph and hooks: **repo** |
 | MCP servers | <which> | `.mcp.json` (**repo**) or user config (machine) |
+| Superpowers | <yes/no> | Plugin: machine · specs and plans: **repo** (`docs/superpowers/`) |
+| gstack | <yes/no> | Skills: machine (`~/.claude/skills/gstack`) |
 
 ---
 
@@ -58,3 +60,55 @@ rebuilt and is not shared between machines. If a session says that graphify is "
   instructions**. A server that can read external content **and** write or send is an exfiltration
   path: give it the minimum permissions.
 - Less is more: every server adds its tools to the context of **every** session.
+
+---
+
+## Superpowers (the cycle inside each task)
+
+[Superpowers](https://github.com/obra/superpowers) is a plugin whose skills run the cycle **inside** a
+task: design, plan, TDD and review. The kit covers what it does not: state between sessions, mechanical
+barriers and the audit before merging. They are installed side by side; neither replaces the other.
+
+```text
+/plugin install superpowers@claude-plugins-official
+```
+
+It is someone else's code and runs with your permissions: read its skills before installing it,
+as with any third-party skill.
+
+**Who does what:**
+
+| Moment | Kit only | With Superpowers |
+|--------|----------|------------------|
+| Opening or resuming a session | `/direction` | `/direction` (Superpowers keeps no state between sessions) |
+| Is it worth it? Does it exist? | `/viability` | `/viability` |
+| Designing something new | spec with `WHEN… MUST…` | `brainstorming`; its design doc carries the `WHEN… MUST…` criteria and the negative scope |
+| Planning | `docs/prompt-<topic>.md` | `writing-plans` → `docs/superpowers/plans/` |
+| Implementing | `/execution`: one item per run | `subagent-driven-development` or `executing-plans` |
+| Before merging or opening a PR | `/execution audit <branch>` | **the same**, before options 1 or 2 of `finishing-a-development-branch` |
+| A bug that bit | `/scar` | `systematic-debugging` to find it, `/scar` so it does not bite twice |
+| Closing | `/handoff` | `/handoff` (lists the open boxes of the plans too) |
+
+**Where they clash, and what wins:**
+
+- **Superpowers runs every task of a plan without stopping.** The kit wants one item and a human review.
+  With Superpowers, that gate moves to the end of the plan: nothing merges without the audit and the full
+  suite run by whoever decides. Keep plans short (a few tasks) so the audit stays readable.
+- **Journal:** one entry per plan when it ends, not one per task commit. The post-commit hook will remind
+  you on each task commit; inside a plan, carry on and write the entry at the end.
+- **What wins:** Superpowers itself says that `CLAUDE.md` and `AGENTS.md` take precedence over its
+  skills. That is why the two rules that must not be skipped (audit and journal) are also in `CLAUDE.md`.
+
+---
+
+## gstack (review before merging)
+
+[gstack](https://github.com/garrytan/gstack) is a set of skills to discuss an idea, review a diff,
+test in a real browser and open a PR with its evidence. Unlike the rest, it publishes measurements
+against the same model without it ([gstack-evals](https://github.com/garrytan/gstack-evals)).
+
+- **Its `/review` replaces the `auditor` subagent** in the audit phase of `/execution`. The
+  audit itself stays: the suite run by whoever decides, the negative scope and the invariants.
+- **Do not stack what overlaps.** Its command guard overlaps `bash-guard`, and `/office-hours`
+  overlaps `/viability`: keep one of each, so the same thing is not checked twice per session.
+- It needs Bun (and Node on Windows) and lives on the machine, not in the repo.

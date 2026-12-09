@@ -44,6 +44,15 @@ Their report **points the way**; you draw the conclusion by verifying.
 - Context > ~60% or change of topic → `/handoff` and a new session. Better than compacting blindly.
 - Parallel work → one **worktree** per agent. Two writers never in the same files.
 
+### With Superpowers or gstack (only if installed)
+
+- Superpowers does the cycle inside a task (design, plan, TDD, review); the kit keeps the state between
+  sessions, the barriers and the audit. Who does what: [`docs/TOOLS.md`](docs/TOOLS.md).
+- **Nothing merges or goes to a PR** (options 1 and 2 of `finishing-a-development-branch`) without
+  `/execution audit <branch>` first.
+- Journal: one entry when a plan ends, not one per task commit.
+- With **gstack** installed, its `/review` does the diff review inside that audit, instead of `auditor`.
+
 ## graphify (code knowledge graph)
 
 - For code questions, **first** `graphify query "<question>"`: it returns a bounded subgraph, much

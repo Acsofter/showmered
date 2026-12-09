@@ -106,6 +106,20 @@ After that, the working cycle:
 /handoff    → before closing or when the context fills up: clean handover
 ```
 
+### With Superpowers
+
+[Superpowers](https://github.com/obra/superpowers) and this kit cover different things and can be used
+together. Superpowers runs the cycle **inside** a task (design, plan, TDD, review). The kit keeps what
+Superpowers does not: the project's state between sessions (journal, scars, handoff), the mechanical
+barriers (command guard, permissions, `check.sh`) and the audit before merging.
+
+Install both. With Superpowers present, `CLAUDE.md` sets two rules that win over its skills: nothing
+merges or becomes a PR without `/execution audit <branch>`, and the journal gets one entry per plan. The
+full split, moment by moment, is in `docs/TOOLS.md` once installed.
+
+> **En español:** con Superpowers instalado, la regla es la misma con `/ejecucion auditar <rama>`; el
+> reparto completo está en `docs/HERRAMIENTAS.md`.
+
 ---
 
 ## What it installs

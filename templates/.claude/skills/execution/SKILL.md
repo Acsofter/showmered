@@ -196,6 +196,10 @@ What is not negotiable, even if you are in a hurry:
 each one is confirmed with a test or a command before it goes back to the agent. A reviewer with a clean
 context finds things that you, who wrote the prompt, no longer see.
 
+If **gstack** is installed, its `/review` replaces the `auditor` subagent for the diff review (it is
+measured; see `docs/TOOLS.md`). The rest of this phase does not change: you run the suite, and you
+check the negative scope and the project's invariants, which gstack does not know.
+
 To audit without dirtying the main branch, use a **worktree** of the PR's branch. Remember to remove it
 when you finish: while it exists, it holds on to the branch and deleting it after the merge fails.
 
