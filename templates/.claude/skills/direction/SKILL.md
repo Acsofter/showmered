@@ -48,11 +48,11 @@ loops. Use it as a starting point, not as a substitute:
 6. Look at the **half-finished backlogs** listed by the block above. Tell the open items apart from the
    "definition of done" checkboxes, which are not backlog.
 
-**Use `graphify` for code questions**: `graphify query "<question>"`,
+**If `graphify-out/graph.json` exists, use `graphify` for code questions**: `graphify query "<question>"`,
 `graphify path "<A>" "<B>"`, `graphify explain "<concept>"`. It returns a bounded subgraph, cheaper than
 grepping blindly. **Real lesson:** a percentage of its edges are `INFERRED` and can make up
 neighborhoods: the graph **points the way**, the code **decides**. After changing code:
-`graphify update .`. If the graph is missing, installation in `docs/TOOLS.md`.
+`graphify update .`.
 
 **Protect your context.** To map an area or find out who uses something, delegate to the `explorer`
 subagent and keep its summary. The direction session is reserved for deciding and auditing.

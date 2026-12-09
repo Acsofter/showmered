@@ -6,7 +6,8 @@
 #es # falta, porque una sesión saturada es la que peor recuerda sus propias reglas.
 #es #
 #es # Es una ESTIMACIÓN: los hooks no ven el % de contexto, así que se mide el tamaño del historial
-#es # (transcript). Ajusta el umbral con METODO_CIERRE_KB (por defecto 800 KB ≈ 60 % de 200k tokens).
+#es # (transcript). Los KB no equivalen a una cantidad fija de tokens: en una sesión medida, 873 KB eran
+#es # unos 88k tokens, así que puede saltar pronto. Ajusta con METODO_CIERRE_KB (por defecto, 800 KB).
 #en # Stop: once the session is long, asks ONCE per session for /handoff to be run.
 #en # Exit code 2 = Claude does not end its turn and gets the stderr message as its next instruction.
 #en #
@@ -14,7 +15,8 @@
 #en # most, because a saturated session is the one that remembers its own rules worst.
 #en #
 #en # It is an ESTIMATE: hooks cannot see the context %, so this measures the size of the transcript.
-#en # Set the threshold with METHOD_HANDOFF_KB (default 800 KB ≈ 60% of 200k tokens).
+#en # KB do not map to a fixed number of tokens: in one measured session, 873 KB were about 88k tokens, so
+#en # it may fire early. Set the threshold with METHOD_HANDOFF_KB (default 800 KB).
 
 source "$(dirname "$0")/_common.sh"
 

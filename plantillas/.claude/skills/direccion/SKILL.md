@@ -47,11 +47,11 @@ medias. Úsalo como punto de partida, no como sustituto:
 6. Mira los **backlogs a medias** que lista el bloque de arriba. Distingue los ítems
    pendientes de las casillas de "definición de terminado", que no son backlog.
 
-**Usa `graphify` para preguntas de código**: `graphify query "<pregunta>"`,
+**Si existe `graphify-out/graph.json`, usa `graphify` para preguntas de código**: `graphify query "<pregunta>"`,
 `graphify path "<A>" "<B>"`, `graphify explain "<concepto>"`. Devuelve un subgrafo acotado, más
 barato que grep a ciegas. **Lección real:** un porcentaje de sus aristas son `INFERRED` y pueden
 inventar vecindarios — el grafo **orienta**, el código **decide**. Tras cambiar código:
-`graphify update .`. Si falta el grafo, instalación en `docs/HERRAMIENTAS.md`.
+`graphify update .`.
 
 **Protege tu contexto.** Para mapear un área o saber quién usa algo, delega en el subagente
 `explorador` y quédate con su resumen. La sesión de dirección se reserva para decidir y auditar.

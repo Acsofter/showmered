@@ -18,7 +18,7 @@
 | `/handoff` | Before closing the session or when the context fills up: clean repo and journal up to date. Runs by itself in a long session (hook), without discarding or pushing anything. |
 | `/distill` | When a task went well and will be repeated: turns it into a skill with its test scenarios. |
 | `/viability` | When starting a project, new or existing, or on "is it worth it?", "does this already exist?", "should I keep going or drop it?": council of 5 advisors working on evidence. |
-| `/kickoff` | Once only, when installing the kit. Runs by itself if `<PROJECT>` placeholders remain. |
+| `/kickoff` | Once only, when installing the kit. Runs by itself if placeholders remain. |
 
 ### Subagents (`.claude/agents/`)
 

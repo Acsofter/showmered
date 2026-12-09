@@ -54,6 +54,7 @@ names_es() {
   KB=METODO_CIERRE_KB MAX=METODO_MAX_LINEAS QUICK=--rapido GREEN="TODO VERDE" NOTESTS="NO se ejecut"
   VIAB=docs/00-VIABILIDAD.md OVERDUE="Criterios de parada vencidos" IMPROVE=docs/MEJORAS-KIT.md
   BACKUP=antes-del-kit BLOCKED=BLOQUEADO OTHER=en DIRSKILL=direccion
+  OWN="CHECKS PROPIOS" RUNCHECK=corre RUNTESTS=corre_tests
 }
 names_en() {
   JOURNAL=JOURNAL.md KICKOFF=/kickoff DIRECTION=/direction HANDOFF=/handoff PLACEHOLDER='<PROJECT>'
@@ -61,6 +62,7 @@ names_en() {
   KB=METHOD_HANDOFF_KB MAX=METHOD_MAX_LINES QUICK=--quick GREEN="ALL GREEN" NOTESTS="NO tests were run"
   VIAB=docs/00-VIABILITY.md OVERDUE="Overdue stop criteria" IMPROVE=docs/KIT-IMPROVEMENTS.md
   BACKUP=before-kit BLOCKED=BLOCKED OTHER=es DIRSKILL=direction
+  OWN="PROJECT CHECKS" RUNCHECK=run_check RUNTESTS=run_tests
 }
 
 test_install() { # <sh|cmd> <lang>
@@ -161,10 +163,15 @@ test_hooks() { # <lang>
   expect "$1 start" 0 run_hook "$START" '{}'
   says "$1 start asks for kickoff" "$KICKOFF"; quiet "$1 start, not filled in" "$DIRECTION"
   says "$1 start shows the journal" "$JOURNAL"
-  # Filled in, with an open loop and an overdue stop criterion
-  for c in AGENTS.md CLAUDE.md ".claude/skills/$DIRSKILL/SKILL.md"; do
-    sed "s/$PLACEHOLDER/Demo/g" "$p/$c" > "$TMP/f" && cat "$TMP/f" > "$p/$c"
+  # Filled in, with an open loop and an overdue stop criterion. In AGENTS.md and CLAUDE.md only the title
+  # is a real placeholder: if their text named it anywhere else, the notice would never go away.
+  for c in AGENTS.md CLAUDE.md; do
+    sed "1s/$PLACEHOLDER/Demo/" "$p/$c" > "$TMP/f" && cat "$TMP/f" > "$p/$c"
   done
+  expect "$1 start, direction not filled in" 0 run_hook "$START" '{}'
+  says "$1 start, direction not filled in" "$KICKOFF"
+  c=".claude/skills/$DIRSKILL/SKILL.md"
+  sed "s/$PLACEHOLDER/Demo/g" "$p/$c" > "$TMP/f" && cat "$TMP/f" > "$p/$c"
   printf '### [x] 1 · a\n### [ ] 2 · second item\n' > "$p/docs/prompt-demo.md"
   printf -- '- [ ] old signal 2020-01-01\n- [ ] future signal 2999-01-01\n' > "$p/$VIAB"
   expect "$1 start, filled in" 0 run_hook "$START" '{}'
@@ -172,9 +179,21 @@ test_hooks() { # <lang>
   says "$1 start: open loop" "second item"; quiet "$1 start: the example prompt is not a loop" "prompt-E"
   says "$1 start: overdue" "$OVERDUE"; says "$1 start: overdue item" "old signal"
   quiet "$1 start: future item" "future signal"
+  # The graphify notice follows its section in CLAUDE.md
+  says "$1 start: graphify in use" "> graphify"
+  sed '/^## graphify/,$d' "$p/CLAUDE.md" > "$TMP/f" && cat "$TMP/f" > "$p/CLAUDE.md"
+  expect "$1 start, without graphify" 0 run_hook "$START" '{}'; quiet "$1 start, without graphify" "> graphify"
 
+  # Files filled in with Windows line endings are still committed with LF
+  for c in AGENTS.md CLAUDE.md "$JOURNAL" ".claude/skills/$DIRSKILL/SKILL.md"; do
+    sed 's/$/\r/' "$p/$c" > "$TMP/f" && cat "$TMP/f" > "$p/$c"
+  done
   # Journal after commit
   (cd "$p" && git init -q && gitc add -A && gitc commit -qm base) 2>/dev/null
+  for c in AGENTS.md CLAUDE.md "$JOURNAL" ".claude/skills/$DIRSKILL/SKILL.md"; do
+    OUT="$(cd "$p" && git ls-files --eol -- "$c")"; says "$1 CRLF on disk: $c" "w/crlf"; says "$1 LF in git: $c" "i/lf"
+    tr -d '\r' < "$p/$c" > "$TMP/f" && cat "$TMP/f" > "$p/$c"
+  done
   commit() { (cd "$p" && printf x >> "$1" && gitc add -A && gitc commit -qm x) 2>/dev/null; }
   commit app.py
   expect "$1 commit: code without journal" 2 run_hook "$COMMIT" "$(json 'git commit -m x')"; says "$1 commit message" "$JOURNAL"
@@ -223,7 +242,30 @@ test_check() { # <lang>
   local p="$TMP/check $1" s fm='---\nname: mine\ndescription: does x\n---\n'
   install_with sh "$1" "$p" >/dev/null; s="$p/.claude/skills"
   chk() { bash "$p/scripts/check.sh" "$QUICK"; }
-  expect "$1 check: fresh install" 0 chk; says "$1 check" "$GREEN"
+  # Without tests it is not green: not with an unknown stack, not with a known one
+  expect "$1 check: unknown stack, no tests" 1 chk; says "$1 unknown stack" "$NOTESTS"; quiet "$1 unknown stack" "$GREEN"
+  if command -v npm >/dev/null 2>&1; then
+    printf '{"name":"x"}\n' > "$p/package.json"
+    expect "$1 check: stack without tests" 1 chk; says "$1 no tests" "$NOTESTS"
+    rm "$p/package.json"
+  fi
+  # Python project with only a setup.py. The fake interpreter only fails at pytest, and only if told to.
+  mkdir -p "$p/.venv/bin"
+  printf '#!/bin/sh\ncase "$*" in *pytest\\ -q*) exit "${FAKE_PYTEST:-0}" ;; esac\nexit 0\n' > "$p/.venv/bin/python"
+  chmod +x "$p/.venv/bin/python"
+  printf 'print("a helper, not a package")\n' > "$p/scripts/setup.py"
+  expect "$1 check: a helper called setup.py is not a stack" 1 chk; quiet "$1 helper setup.py" "Python ("
+  rm "$p/scripts/setup.py"
+  printf 'from setuptools import setup\n\nsetup()\n' > "$p/setup.py"
+  expect "$1 check: setup.py, tests pass" 0 chk; says "$1 setup.py" "Python (.)"; says "$1 setup.py" "$GREEN"
+  export FAKE_PYTEST=1; expect "$1 check: setup.py, tests fail" 1 chk; says "$1 setup.py" "pytest"; unset FAKE_PYTEST
+  rm -r "$p/setup.py" "$p/.venv"
+  # Project's own commands: a plain check is not a test, a test is
+  own() { awk -v mark="─ $OWN ─" -v line="$1" '{ print } index($0, mark) { print line }' "$p/scripts/check.sh" > "$TMP/f" && cat "$TMP/f" > "$p/scripts/check.sh"; }
+  own "$RUNCHECK 'own check' true"
+  expect "$1 check: own check, no tests" 1 chk; says "$1 own check runs" "own check"; says "$1 own check" "$NOTESTS"
+  own "$RUNTESTS 'own tests' true"
+  expect "$1 check: own tests" 0 chk; says "$1 own tests run" "own tests"; says "$1 own tests" "$GREEN"
   # Line cap
   export "$MAX=50"; expect "$1 check: over the cap (env)" 1 chk; says "$1 cap" "AGENTS.md + CLAUDE.md"; unset "$MAX"
   cp "$p/CLAUDE.md" "$TMP/claude"; head -c 100 /dev/zero | tr '\0' '\n' >> "$p/CLAUDE.md"
@@ -249,11 +291,6 @@ test_check() { # <lang>
   skill "$fm"'Run .claude/hooks/gone.sh.\n';                  expect "$1 check: missing hook" 1 chk
   skill "$fm"'E.g. `scripts/x.sh`, `scripts/<name>.sh`, scripts/example.py, `scripts/*.sh`, https://a.b/scripts/c9.sh, lib/scripts/zz.js, scripts/data.json\n'
   expect "$1 check: example paths are fine" 0 chk
-  # A stack without tests is not green
-  if command -v npm >/dev/null 2>&1; then
-    printf '{"name":"x"}\n' > "$p/package.json"
-    expect "$1 check: stack without tests" 1 chk; says "$1 no tests" "$NOTESTS"
-  fi
 }
 
 echo "▸ parity and links"

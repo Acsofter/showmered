@@ -41,7 +41,10 @@ if [ -n "$open_loops" ]; then
   done
 fi
 
-if ! command -v graphify >/dev/null 2>&1; then
+#es # Solo si el proyecto usa graphify: si no, /arranque borra su sección de CLAUDE.md y aquí no se avisa.
+#en # Only if the project uses graphify: if not, /kickoff deletes its CLAUDE.md section and nothing is said.
+if ! grep -qs '^## graphify' CLAUDE.md; then :
+elif ! command -v graphify >/dev/null 2>&1; then
   echo
 #es   echo "> graphify no está en el PATH de esta sesión. Revisa el PATH antes de asumir que no está instalado (docs/HERRAMIENTAS.md)."
 #en   echo "> graphify is not on this session's PATH. Check the PATH before assuming it is not installed (docs/TOOLS.md)."

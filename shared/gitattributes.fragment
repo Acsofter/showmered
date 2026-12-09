@@ -6,3 +6,11 @@
 #en # errors like "$'\r': command not found", so the .claude hooks would stop working without a word.
 *.sh text eol=lf
 .claude/hooks/* text eol=lf
+#es # Los textos del kit que reescriben los agentes: si uno los guarda con CRLF, Git los versiona con LF y
+#es # el diff no marca el archivo entero.
+#en # The kit's texts that agents rewrite: if one saves them with CRLF, Git still stores LF and the diff
+#en # does not mark the whole file.
+AGENTS.md text eol=lf
+CLAUDE.md text eol=lf
+JOURNAL.md text eol=lf
+.claude/**/*.md text eol=lf

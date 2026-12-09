@@ -138,7 +138,7 @@ After that, the working cycle:
 | `docs/KIT-IMPROVEMENTS.md` | Record of changes to the way the agent works, with a verdict: helped, made it worse, no effect or unknown. |
 | `docs/UNIVERSAL-SCARS.md` | How bugs hide in any project. Seed for the scars of yours. |
 | `docs/TOOLS.md` | graphify, MCP and the rest: what is active here and how it is used. |
-| `scripts/check.sh` | Mechanical gate that **detects the stack** (Node/TS, Python/Django, Go, Rust, .NET) plus universal checks, checks on the kit itself and your own. |
+| `scripts/check.sh` | Mechanical gate that **detects the stack** (Node/TS, Python/Django, Go, Rust, .NET) plus universal checks, checks on the kit itself and your own. Never green if no tests were run. |
 
 The **why** of each piece is in [`METHOD.md`](METHOD.md). **Read it once.**
 

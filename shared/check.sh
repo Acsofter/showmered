@@ -142,7 +142,10 @@ check_dotnet() {
 stack_found=0
 for dir in "${candidate_dirs[@]}"; do
   [ -f "$dir/package.json" ] && { check_node "$dir"; stack_found=1; }
-  { [ -f "$dir/pyproject.toml" ] || [ -f "$dir/requirements.txt" ] || [ -f "$dir/manage.py" ]; } && { check_python "$dir"; stack_found=1; }
+#es   # setup.py solo cuenta si empaqueta: también es un nombre corriente para un script de preparación.
+#en   # setup.py only counts if it packages: it is also a common name for a helper script.
+  { [ -f "$dir/pyproject.toml" ] || [ -f "$dir/requirements.txt" ] || [ -f "$dir/manage.py" ] ||
+    grep -qsE 'setuptools|distutils' "$dir/setup.py"; } && { check_python "$dir"; stack_found=1; }
   [ -f "$dir/go.mod" ] && { check_go "$dir"; stack_found=1; }
   [ -f "$dir/Cargo.toml" ] && { check_rust "$dir"; stack_found=1; }
   ls "$dir"/*.sln "$dir"/*.csproj >/dev/null 2>&1 && { check_dotnet "$dir"; stack_found=1; }
@@ -238,17 +241,24 @@ done
 #es # prohibidas, smoke test contra el artefacto servido... Ejemplo:
 #es #   paso "Invariantes"
 #es #   corre "sin datetime.now() sin tz" bash -c "! git grep -nE 'datetime\.now\(\)' -- '*.py'"
+#es # Los tests van con corre_tests, no con corre: sin ningún test ejecutado, la puerta no da verde. Ejemplo:
+#es #   corre_tests "tests" make test
 #en # ───────────────────────────── PROJECT CHECKS ─────────────────────────────
 #en # Add what is specific to the project here: contract tests for invariants, greps for forbidden
 #en # calls, a smoke test against the served artifact... Example:
 #en #   step_title "Invariants"
 #en #   run_check "no naive datetime.now()" bash -c "! git grep -nE 'datetime\.now\(\)' -- '*.py'"
+#en # Tests go with run_tests, not run_check: if no tests were run, the gate is not green. Example:
+#en #   run_tests "tests" make test
 
-#es [ "$detectado" = 0 ] && nota "no se detectó ningún stack: añade tus comandos en CHECKS PROPIOS"
-#en [ "$stack_found" = 0 ] && dim_note "no stack detected: add your commands under PROJECT CHECKS"
-if [ "$stack_found" = 1 ] && [ "$tests_run" = 0 ]; then
-#es   mal "se detectó un stack pero NO se ejecutó ningún test (¿falta el runner o el script \"test\"?)"
-#en   mark_bad "a stack was detected but NO tests were run (missing runner or \"test\" script?)"
+if [ "$tests_run" = 0 ]; then
+  if [ "$stack_found" = 1 ]; then
+#es     mal "se detectó un stack pero NO se ejecutó ningún test (¿falta el runner o el script \"test\"?)"
+#en     mark_bad "a stack was detected but NO tests were run (missing runner or \"test\" script?)"
+  else
+#es     mal "no se detectó ningún stack y NO se ejecutó ningún test: añade los tuyos con corre_tests en CHECKS PROPIOS"
+#en     mark_bad "no stack was detected and NO tests were run: add yours with run_tests under PROJECT CHECKS"
+  fi
 fi
 
 echo

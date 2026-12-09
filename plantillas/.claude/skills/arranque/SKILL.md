@@ -119,16 +119,32 @@ nada en la primera auditoría.
    idioma, política de atribución en commits, rama principal, e índice de docs. Es el archivo que
    leen todas las herramientas (Codex, Cursor, Copilot…), así que aquí va lo común.
 4. **`CLAUDE.md`** — sustituye `<PROYECTO>`. Ya importa `AGENTS.md`; no le dupliques contenido. Si
-   el proyecto no usa graphify, borra su sección.
+   el proyecto no usa graphify, borra su sección: con eso también se apaga el aviso de inicio, sin
+   tocar nada en `.claude/`.
 5. **`docs/02-ARQUITECTURA.md`** — si el repo tiene código: el mapa (módulos, flujo de una petición,
    seams). Si está vacío, déjalo con la plantilla y dilo en la bitácora.
 6. **`docs/decisiones/0001-*.md`** — un ADR por cada decisión de arquitectura que ya se tomó con
    motivo (stack, base de datos, despliegue). Copia `0000-plantilla.md`.
 7. **`scripts/check.sh`** — córrelo. Detecta el stack solo; si no detecta el tuyo o falta un paso,
-   añádelo en la sección `CHECKS PROPIOS`. **Tiene que pasar en verde sobre el repo de hoy**: si no,
-   la primera auditoría no sabrá qué rojo es nuevo.
+   añádelo en la sección `CHECKS PROPIOS` (los tests, con `corre_tests`). **Tiene que pasar en verde
+   sobre el repo de hoy**: si no, la primera auditoría no sabrá qué rojo es nuevo. La excepción es un
+   repo que aún no tiene tests: sigue en rojo hasta que exista el primero. No finjas uno; dilo en la
+   bitácora.
 8. **`BITACORA.md`** — primera entrada: qué es el proyecto, qué se decidió hoy, y el estado real de
    partida (incluido "el repo está vacío" si lo está).
+
+### Si te deniegan escribir en `.claude/`
+
+Pasa, por ejemplo, en sesiones sin nadie delante que apruebe permisos.
+
+- **No rodees el bloqueo**: ni scripts, ni otra herramienta, ni copiar desde otra carpeta. Sigue con los
+  archivos que sí puedes escribir.
+- **Deja el original como estaba**, nunca vacío ni a medias. Mientras la skill `direccion` conserve sus
+  huecos `<PROYECTO>`, el hook de inicio seguirá avisando de que el arranque no ha terminado.
+- **Deja el texto completo preparado** en un archivo nuevo de `docs/`, con la ruta a la que pertenece en
+  la primera línea.
+- **Dilo lo primero en el cierre, y en la bitácora**: qué falta en `.claude/`, dónde está su texto, y que
+  el arranque no ha terminado hasta que alguien con permiso lo ponga en su sitio.
 
 ## Los hooks y permisos (`.claude/settings.json`)
 

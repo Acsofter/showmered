@@ -18,7 +18,7 @@
 | `/cierre` | Antes de cerrar la sesión o cuando el contexto se llena: repo limpio y bitácora al día. Se lanza sola con sesión larga (hook), sin descartar ni hacer push. |
 | `/destilar` | Cuando una tarea salió bien y se va a repetir: la convierte en skill con sus escenarios de prueba. |
 | `/viabilidad` | Al empezar un proyecto, nuevo o existente, o ante "¿vale la pena?", "¿ya existe algo así?", "¿sigo o lo dejo?": consejo de 5 asesores sobre evidencia. |
-| `/arranque` | Una sola vez, al instalar el kit. Se lanza sola si quedan huecos `<PROYECTO>`. |
+| `/arranque` | Una sola vez, al instalar el kit. Se lanza sola si quedan huecos. |
 
 ### Subagentes (`.claude/agents/`)
 

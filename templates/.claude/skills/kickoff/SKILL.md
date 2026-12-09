@@ -119,16 +119,30 @@ means nothing in the first audit.
    commit attribution policy, main branch, and doc index. It is the file all tools read (Codex, Cursor,
    Copilot…), so what is common goes here.
 4. **`CLAUDE.md`** — replace `<PROJECT>`. It already imports `AGENTS.md`; do not duplicate content in
-   it. If the project does not use graphify, delete its section.
+   it. If the project does not use graphify, delete its section: that also turns off the session-start
+   notice, with nothing to change in `.claude/`.
 5. **`docs/02-ARCHITECTURE.md`** — if the repo has code: the map (modules, flow of a request, seams). If
    it is empty, leave the template as is and say so in the journal.
 6. **`docs/decisions/0001-*.md`** — one ADR for each architecture decision already made for a reason
    (stack, database, deployment). Copy `0000-template.md`.
 7. **`scripts/check.sh`** — run it. It detects the stack by itself; if it does not detect yours or a
-   step is missing, add it in the `PROJECT CHECKS` section. **It has to pass green on today's repo**:
-   otherwise the first audit will not know which red is new.
+   step is missing, add it in the `PROJECT CHECKS` section (tests, with `run_tests`). **It has to pass
+   green on today's repo**: otherwise the first audit will not know which red is new. The exception is a
+   repo with no tests yet: it stays red until the first one exists. Do not fake one; say so in the journal.
 8. **`JOURNAL.md`** — first entry: what the project is, what was decided today, and the real starting
    state (including "the repo is empty" if it is).
+
+### If you are denied writing in `.claude/`
+
+It happens, for example, in sessions with nobody there to approve permissions.
+
+- **Do not get around it**: no scripts, no other tool, no copying from another folder. Carry on with the
+  files you can write.
+- **Leave the original as it was**, never empty or half written. While the `direction` skill keeps its
+  `<PROJECT>` placeholders, the session-start hook will keep saying that the kickoff is not finished.
+- **Leave the full text ready** in a new file in `docs/`, with the path it belongs to on the first line.
+- **Say it first in the closing, and in the journal**: what is missing in `.claude/`, where its text is, and
+  that the kickoff is not finished until someone with permission puts it in place.
 
 ## Hooks and permissions (`.claude/settings.json`)
 
