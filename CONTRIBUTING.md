@@ -28,6 +28,9 @@ You need `git`, `bash` and Python 3. On Windows, from Git Bash:
 bash tests/run.sh
 ```
 
+While you work on one part, `bash tests/run.sh hooks` (or `parity`, `install`, `check`) runs only that
+section; before the PR, run all of it.
+
 It checks that both languages have the same files and the same structure and that there are no broken links,
 and it really tries the installations, the hooks and `check.sh` in temporary folders. It does not test whether
 a skill activates or helps: that is what the `evals.md` files are for, in new sessions, first without the

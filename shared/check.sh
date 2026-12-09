@@ -22,7 +22,16 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
 QUICK_MODE=0
-[ "${1:-}" = "--quick" ] && QUICK_MODE=1
+#es # Una opción mal escrita no corre la puerta entera sin avisar: es un error.
+#en # A misspelt option does not silently run the whole gate: it is an error.
+case "$#:${1:-}" in
+  0:) ;;
+  1:--quick) QUICK_MODE=1 ;;
+  *)
+#es     echo "Uso: scripts/check.sh [--rapido]" >&2
+#en     echo "Usage: scripts/check.sh [--quick]" >&2
+    exit 2 ;;
+esac
 
 failed_checks=()
 step_title()  { printf '\n\033[1m▸ %s\033[0m\n' "$1"; }
@@ -56,8 +65,10 @@ check_node() {
 #en   have_cmd "$pm" || { dim_note "$pm not installed"; return; }
   step_title "Node ($dir, $pm)"
   local scripts; scripts=$(cd "$dir" && node -e 'try{console.log(Object.keys(require("./package.json").scripts||{}).join(" "))}catch(e){}' 2>/dev/null)
+#es   # Los tests con CI=true (si no viene ya puesto): jest, vitest o react-scripts no se quedan en modo watch.
+#en   # Tests run with CI=true (unless already set): jest, vitest or react-scripts do not stay in watch mode.
   for s in typecheck lint test; do
-    if [[ " $scripts " == *" $s "* ]]; then if [ "$s" = test ]; then run_tests "$s" bash -c "cd '$dir' && $pm run $s"; else run_check "$s" bash -c "cd '$dir' && $pm run $s"; fi; fi
+    if [[ " $scripts " == *" $s "* ]]; then if [ "$s" = test ]; then run_tests "$s" bash -c "cd '$dir' && CI=\"\${CI:-true}\" $pm run $s"; else run_check "$s" bash -c "cd '$dir' && $pm run $s"; fi; fi
   done
   if [[ " $scripts " != *" typecheck "* ]] && [ -f "$dir/tsconfig.json" ]; then
     run_check "tsc --noEmit" bash -c "cd '$dir' && npx --no-install tsc --noEmit"
@@ -113,7 +124,18 @@ check_python() {
     run_check "mypy" bash -c "cd '$dir' && mypy ."
   fi
   if "$py" -c 'import pytest' 2>/dev/null; then
-    run_tests "pytest" bash -c "cd '$dir' && '$py' -m pytest -q"
+#es     # Código 5 = pytest no encontró ningún test: eso es "sin tests", no un fallo (p. ej. un docs/ con
+#es     # requirements.txt). Si no hay otros tests, el aviso de abajo deja la puerta en rojo.
+#en     # Exit code 5 = pytest found no tests: that is "no tests", not a failure (e.g. a docs/ folder with a
+#en     # requirements.txt). If there are no other tests, the notice below leaves the gate red.
+    local rc=0
+    (cd "$dir" && "$py" -m pytest -q) || rc=$?
+    case "$rc" in
+      0) tests_run=$((tests_run + 1)); ok "pytest" ;;
+#es       5) nota "pytest no encontró tests en $dir" ;;
+#en       5) dim_note "pytest found no tests in $dir" ;;
+      *) tests_run=$((tests_run + 1)); mark_bad "pytest" ;;
+    esac
   elif [ -f "$dir/manage.py" ]; then
     run_tests "manage.py test" bash -c "cd '$dir' && '$py' manage.py test"
   fi
@@ -130,7 +152,16 @@ check_go() {
 #en   have_cmd go || { dim_note "go not installed"; return; }
   step_title "Go ($1)"
   run_check "go vet" bash -c "cd '$1' && go vet ./..."
-  run_tests "go test" bash -c "cd '$1' && go test ./..."
+#es   # go test, cargo test y dotnet test salen con 0 cuando no hay ni un test. Se corren igual (compilan),
+#es   # pero solo cuentan como tests si los hay.
+#en   # go test, cargo test and dotnet test exit with 0 when there is not a single test. They still run
+#en   # (they compile), but they only count as tests if there are some.
+  if find "$1" -name '*_test.go' -not -path '*/vendor/*' 2>/dev/null | grep -q .; then
+    run_tests "go test" bash -c "cd '$1' && go test ./..."
+  else
+#es     corre "go test (sin archivos *_test.go)" bash -c "cd '$1' && go test ./..."
+#en     run_check "go test (no *_test.go files)" bash -c "cd '$1' && go test ./..."
+  fi
   [ "$QUICK_MODE" = 0 ] && have_cmd govulncheck && run_check "govulncheck" bash -c "cd '$1' && govulncheck ./..."
 }
 check_rust() {
@@ -138,15 +169,37 @@ check_rust() {
 #en   have_cmd cargo || { dim_note "cargo not installed"; return; }
   step_title "Rust ($1)"
   run_check "clippy" bash -c "cd '$1' && cargo clippy --all-targets -- -D warnings"
-  run_tests "cargo test" bash -c "cd '$1' && cargo test"
+#es   # #[test], #[tokio::test], #[rstest], #[test_case(...)]...
+#en   # #[test], #[tokio::test], #[rstest], #[test_case(...)]...
+  if grep -rqsE '#\[[A-Za-z_:]*test' "$1/src" "$1/tests" "$1/crates"; then
+    run_tests "cargo test" bash -c "cd '$1' && cargo test"
+  else
+#es     corre "cargo test (sin #[test])" bash -c "cd '$1' && cargo test"
+#en     run_check "cargo test (no #[test])" bash -c "cd '$1' && cargo test"
+  fi
   [ "$QUICK_MODE" = 0 ] && have_cmd cargo-audit && run_check "cargo audit" bash -c "cd '$1' && cargo audit"
+}
+#es # Proyecto o solución de .NET en la carpeta (.sln, .slnx, .csproj, .fsproj o .vbproj).
+#en # A .NET project or solution in the folder (.sln, .slnx, .csproj, .fsproj or .vbproj).
+has_dotnet() {
+  local f
+  for f in "$1"/*.sln "$1"/*.slnx "$1"/*.csproj "$1"/*.fsproj "$1"/*.vbproj; do [ -e "$f" ] && return 0; done
+  return 1
 }
 check_dotnet() {
 #es   tiene dotnet || { nota "dotnet no instalado"; return; }
 #en   have_cmd dotnet || { dim_note "dotnet not installed"; return; }
   step_title ".NET ($1)"
   run_check "dotnet build" bash -c "cd '$1' && dotnet build --nologo -warnaserror"
-  run_tests "dotnet test" bash -c "cd '$1' && dotnet test --nologo --no-build"
+#es   # Un proyecto de tests referencia Microsoft.NET.Test.Sdk, usa MSTest.Sdk o se declara IsTestProject.
+#en   # A test project references Microsoft.NET.Test.Sdk, uses MSTest.Sdk or declares IsTestProject.
+  if grep -rqsE --include='*.csproj' --include='*.fsproj' --include='*.vbproj' \
+       'Microsoft\.NET\.Test\.Sdk|MSTest\.Sdk|<IsTestProject>[[:space:]]*true' "$1"; then
+    run_tests "dotnet test" bash -c "cd '$1' && dotnet test --nologo --no-build"
+  else
+#es     nota "no hay proyecto de tests en $1"
+#en     dim_note "no test project in $1"
+  fi
 }
 
 stack_found=0
@@ -158,7 +211,7 @@ for dir in "${candidate_dirs[@]}"; do
     grep -qsE 'setuptools|distutils' "$dir/setup.py"; } && { check_python "$dir"; stack_found=1; }
   [ -f "$dir/go.mod" ] && { check_go "$dir"; stack_found=1; }
   [ -f "$dir/Cargo.toml" ] && { check_rust "$dir"; stack_found=1; }
-  ls "$dir"/*.sln "$dir"/*.csproj >/dev/null 2>&1 && { check_dotnet "$dir"; stack_found=1; }
+  has_dotnet "$dir" && { check_dotnet "$dir"; stack_found=1; }
 done
 
 #es # ───────────────────────────── Universales ─────────────────────────────
@@ -168,7 +221,10 @@ done
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 #es   # Secretos versionados por error.
 #en   # Secrets versioned by mistake.
-  secret_files=$(git ls-files | grep -E '(^|/)\.env(\..*)?$|\.pem$|id_rsa|\.p12$' | grep -vE '\.env\.(example|sample|template)$' || true)
+#es   # Claves privadas SSH sí; sus .pub (públicas) no.
+#en   # Private SSH keys, yes; their .pub (public) halves, no.
+  secret_files=$(git ls-files | grep -E '(^|/)\.env(\..*)?$|\.pem$|\.key$|\.p12$|\.pfx$|(^|/)id_(rsa|dsa|ecdsa|ed25519)' |
+    grep -vE '\.env\.(example|sample|template)$|\.pub$' || true)
 #es   [ -z "$sospechosos" ] && ok "sin archivos de secretos versionados" || mal "secretos versionados: $sospechosos"
 #es   # Marcadores de conflicto olvidados.
 #es   if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ':!*.md' >/dev/null 2>&1; then mal "marcadores de conflicto"; else ok "sin marcadores de conflicto"; fi
@@ -177,7 +233,10 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 #en   # Leftover conflict markers.
 #en   if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ':!*.md' >/dev/null 2>&1; then mark_bad "conflict markers"; else ok "no conflict markers"; fi
 #en   # Focused tests that leave the rest of the suite out.
-  if git grep -nE '\b(it|describe|test)\.only\(|\bfit\(|\bfdescribe\(' -- ':!scripts/check.sh' >/dev/null 2>&1; then
+#es   # Solo en archivos de JS/TS: en Python, `modelo.fit(x)` es entrenar un modelo, no un test enfocado.
+#en   # Only in JS/TS files: in Python, `model.fit(x)` trains a model, it is not a focused test.
+  if git grep -nE '(^|[^.[:alnum:]_$])((it|describe|test)\.only|fit|fdescribe)\(' -- \
+       '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' '*.vue' '*.svelte' >/dev/null 2>&1; then
 #es     mal "tests con .only/fit (silencian el resto de la suite)"
 #es   else ok "sin tests enfocados"; fi
 #en     mark_bad "tests with .only/fit (they silence the rest of the suite)"
@@ -245,6 +304,39 @@ done
 #es [ -z "$citas_rotas" ] && ok "scripts citados por las skills" || mal "skills que citan scripts que no existen:$citas_rotas"
 #en [ -z "$no_description" ] && ok "skills have a description" || mark_bad "skills without a description (they never activate):$no_description"
 #en [ -z "$broken_refs" ] && ok "scripts mentioned by skills exist" || mark_bad "skills that mention missing scripts:$broken_refs"
+
+#es # Con un CLAUDE.md delante, Claude Code solo lee AGENTS.md si CLAUDE.md lo importa (@AGENTS.md): sin esa
+#es # línea, las reglas de AGENTS.md dejan de llegar al agente sin que nada avise.
+#en # With a CLAUDE.md present, Claude Code only reads AGENTS.md if CLAUDE.md imports it (@AGENTS.md): without
+#en # that line, the rules in AGENTS.md stop reaching the agent and nothing says so.
+if [ -f AGENTS.md ] && [ -f CLAUDE.md ]; then
+#es   if tr -d '\r' < CLAUDE.md | grep -q '^@AGENTS\.md'; then ok "CLAUDE.md importa AGENTS.md"
+#es   else mal "CLAUDE.md no importa AGENTS.md: añade una línea @AGENTS.md o Claude Code no lo leerá"; fi
+#en   if tr -d '\r' < CLAUDE.md | grep -q '^@AGENTS\.md'; then ok "CLAUDE.md imports AGENTS.md"
+#en   else mark_bad "CLAUDE.md does not import AGENTS.md: add an @AGENTS.md line or Claude Code will not read it"; fi
+fi
+
+#es # La bitácora, con las entradas nuevas arriba: el hook de inicio solo enseña las dos primeras, y con el
+#es # orden roto la sesión arranca con lo viejo.
+#en # The journal, with new entries on top: the session-start hook only shows the first two, and with the
+#en # order broken the session starts with old news.
+if [ -f JOURNAL.md ]; then
+  if tr -d '\r' < JOURNAL.md | awk '/^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/ {
+       d = substr($2, 1, 10); if (prev != "" && d > prev) bad = 1; prev = d } END { exit !bad }'; then
+#es     mal "BITACORA.md: entradas desordenadas (las nuevas van arriba; el hook de inicio solo enseña las dos primeras)"
+#es   else ok "BITACORA.md: entradas nuevas arriba"; fi
+#en     mark_bad "JOURNAL.md: entries out of order (new ones go on top; the session-start hook only shows the first two)"
+#en   else ok "JOURNAL.md: new entries on top"; fi
+fi
+#es # Criterios de parada sin fecha de revisión: el hook de inicio solo avisa de los fechados, así que estos
+#es # no los revisaría nadie.
+#en # Stop criteria without a review date: the session-start hook only warns about dated ones, so nobody
+#en # would ever review these.
+if [ -f docs/00-VIABILITY.md ]; then
+  undated=$(tr -d '\r' < docs/00-VIABILITY.md | grep -E '^- \[ \]' | grep -vE '[0-9]{4}-[0-9]{2}-[0-9]{2}' || true)
+#es   [ -z "$sin_fecha" ] && ok "criterios de parada con fecha" || mal "docs/00-VIABILIDAD.md: criterios de parada sin fecha de revisión: $sin_fecha"
+#en   [ -z "$undated" ] && ok "stop criteria have a date" || mark_bad "docs/00-VIABILITY.md: stop criteria without a review date: $undated"
+fi
 
 #es # ───────────────────────────── CHECKS PROPIOS ─────────────────────────────
 #es # Añade aquí lo específico del proyecto: tests de contrato de invariantes, greps de llamadas

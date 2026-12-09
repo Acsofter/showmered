@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Every check of the kit: parity between languages, links, installs, hooks and check.sh.
-# Works on disposable temporary folders only. Usage: bash tests/run.sh
+# Works on disposable temporary folders only.
+# Usage: bash tests/run.sh [parity] [install] [hooks] [check]   (no section = all of them)
 
 set -uo pipefail
+SECTIONS="${*:-parity install hooks check}"
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -128,6 +130,28 @@ test_installer_edges() { # <lang>
   is "unknown language creates nothing" test ! -e "$TMP/fr"
   expect "$1: --lang" 0 bash "$KIT/install.sh" "$TMP/flag $1" --lang "$1"
   is "$1: --lang picks the language" test -f "$TMP/flag $1/$JOURNAL"
+
+  # The git fragments go in line by line: a project that already had one of their lines still gets the rest
+  local g="$TMP/gitfiles $1" before
+  mkdir -p "$g"; printf '*.py text eol=lf\n' > "$g/.gitattributes"; printf 'graphify-out/\n' > "$g/.gitignore"
+  expect "$1: project with its own git files" 0 install_with sh "$1" "$g"
+  is "$1: hooks keep LF though the project had an eol rule" grep -qxF '.claude/hooks/* text eol=lf' "$g/.gitattributes"
+  is "$1: .env ignored though graphify-out/ already was" grep -qxF '.env' "$g/.gitignore"
+  is "$1: the .env template is still versioned" grep -qxF '!.env.example' "$g/.gitignore"
+  is "$1: no line is added twice" test "$(grep -cxF 'graphify-out/' "$g/.gitignore")" = 1
+  is "$1: the project's lines are kept" grep -qxF '*.py text eol=lf' "$g/.gitattributes"
+  before="$(snap "$g")"
+  expect "$1: reinstall with its own git files" 0 install_with sh "$1" "$g"
+  is "$1: reinstall adds no git lines" test "$before" = "$(snap "$g")"
+
+  # install.cmd: --help is not a folder, and neither is an unknown option
+  if [ "$WINDOWS" = 1 ]; then
+    local here="$TMP/cwd $1"; mkdir -p "$here"
+    in_cwd() { (cd "$here" && cmd.exe //d //c call "$(cygpath -w "$KIT/install.cmd")" "$@"); }
+    expect "$1: install.cmd --help" 0 in_cwd --help; says "$1: install.cmd --help" "install.cmd"
+    expect "$1: install.cmd unknown option" 1 in_cwd --bogus
+    is "$1: install.cmd options install nothing" test -z "$(ls -A "$here")"
+  fi
 }
 
 # Updating a project installed when the hooks only watched Bash.
@@ -158,6 +182,21 @@ test_hooks() { # <lang>
     expect "$1 guard allows: $c" 0 run_hook "$GUARD" "$(json "$c")"
   done
   expect "$1 guard: no command" 0 run_hook "$GUARD" '{}'
+  # The same dangers, written another way: flags in another order, git's global options, a forced
+  # refspec, other readers of .env, paths with a trailing slash or quotes.
+  for c in 'git push origin +main' 'git push origin +feat' 'git -C . reset --hard' 'git reset -q --hard HEAD' \
+           'git clean -df' 'git clean -xdf' 'git clean --force' 'git checkout .' 'git checkout -- .' \
+           'git restore -- .' 'git commit -n -m x' 'git commit -anm x' 'git -c core.hooksPath=/dev/null commit -m x' \
+           'rm -rf ~/' 'rm -rf ../' 'rm -rf ../other' 'rm -rf "$HOME"' 'rm --recursive --force /' 'rm -rf -- /' \
+           'rm -rf .' 'sudo rm -rf /*' 'rm -r ~' 'grep KEY .env' 'base64 .env' 'awk 1 .env' 'rg TOKEN .env' \
+           'ls && cat .env'; do
+    expect "$1 guard blocks: $c" 2 run_hook "$GUARD" "$(json "$c")"; says "$1 guard message: $c" "$BLOCKED"
+  done
+  for c in 'git push; rm -f x' 'concat .env' 'git restore --staged .' 'git commit -m "fix the -n flag"' \
+           'git clean -n' 'git checkout feat' 'git checkout -b x' 'rm -rf ./build' 'rm -rf dist/' \
+           'git push -n origin feat' 'git log -n 5' 'grep -r KEY src' 'git -C sub status' 'rm -f .env.example'; do
+    expect "$1 guard allows: $c" 0 run_hook "$GUARD" "$(json "$c")"
+  done
 
   # Session start, kit not filled in
   expect "$1 start" 0 run_hook "$START" '{}'
@@ -173,10 +212,12 @@ test_hooks() { # <lang>
   c=".claude/skills/$DIRSKILL/SKILL.md"
   sed "s/$PLACEHOLDER/Demo/g" "$p/$c" > "$TMP/f" && cat "$TMP/f" > "$p/$c"
   printf '### [x] 1 · a\n### [ ] 2 · second item\n' > "$p/docs/prompt-demo.md"
+  printf '### [ ] 1 · spaced item\n' > "$p/docs/prompt-two words.md"
   printf -- '- [ ] old signal 2020-01-01\n- [ ] future signal 2999-01-01\n' > "$p/$VIAB"
   expect "$1 start, filled in" 0 run_hook "$START" '{}'
   says "$1 start asks for direction" "$DIRECTION"; quiet "$1 start, filled in" "$KICKOFF"
   says "$1 start: open loop" "second item"; quiet "$1 start: the example prompt is not a loop" "prompt-E"
+  says "$1 start: loop file with a space in its name" "spaced item"
   says "$1 start: overdue" "$OVERDUE"; says "$1 start: overdue item" "old signal"
   quiet "$1 start: future item" "future signal"
   # The graphify notice follows its section in CLAUDE.md
@@ -202,6 +243,11 @@ test_hooks() { # <lang>
   expect "$1 commit: docs only" 0 run_hook "$COMMIT" "$(json 'git commit -m x')"
   printf y >> "$p/app.py"; commit "$JOURNAL"
   expect "$1 commit: code with journal" 0 run_hook "$COMMIT" "$(json 'git commit -m x')"
+  # The first commit of a repo has no parent, and it counts too
+  local r="$TMP/root $1"; mkdir -p "$r"
+  (cd "$r" && git init -q && printf x > app.py && gitc add -A && gitc commit -qm first) 2>/dev/null
+  first_commit() { CLAUDE_PROJECT_DIR="$r" run_hook "$COMMIT" "$(json 'git commit -m first')"; }
+  expect "$1 commit: the first commit of a repo" 2 first_commit
 
   (cd "$p" && git checkout -q -B main)
   expect "$1 guard: lease while on main" 2 run_hook "$GUARD" "$(json 'git push --force-with-lease')"
@@ -314,16 +360,44 @@ exit 0
   rm -r "$p/setup.py" "$TMP/sysbin" "$TMP/venv"
   # Project's own commands: a plain check is not a test, a test is
   own() { awk -v mark="─ $OWN ─" -v line="$1" '{ print } index($0, mark) { print line }' "$p/scripts/check.sh" > "$TMP/f" && cat "$TMP/f" > "$p/scripts/check.sh"; }
+  cp "$p/scripts/check.sh" "$TMP/check.orig"
   own "$RUNCHECK 'own check' true"
   expect "$1 check: own check, no tests" 1 chk; says "$1 own check runs" "own check"; says "$1 own check" "$NOTESTS"
   own "$RUNTESTS 'own tests' true"
   expect "$1 check: own tests" 0 chk; says "$1 own tests run" "own tests"; says "$1 own tests" "$GREEN"
+  # Repo hygiene, in a git repo. model.fit() is not a focused test; it.only() is. A public key is not a secret.
+  (cd "$p" && git init -q)
+  hyg() { printf '%s\n' "$2" > "$p/$1" && (cd "$p" && git add -- "$1"); }
+  unhyg() { (cd "$p" && git rm -qf -- "$1"); }
+  hyg train.py 'model.fit(x); y = np.polyfit(a, b, 1)'; expect "$1 check: .fit( in Python is not a focused test" 0 chk; unhyg train.py
+  hyg a.test.js 'it.only("x", () => {})'; expect "$1 check: it.only is a focused test" 1 chk; unhyg a.test.js
+  hyg b.spec.ts 'fit("x", () => {})'; expect "$1 check: fit( is a focused test" 1 chk; unhyg b.spec.ts
+  hyg id_rsa.pub 'ssh-rsa AAAA'; expect "$1 check: a public key is not a secret" 0 chk; unhyg id_rsa.pub
+  hyg id_ed25519 'PRIVATE'; expect "$1 check: a private key is" 1 chk; unhyg id_ed25519
+  rm -rf "$p/.git"
+  # An option it does not know is an error, not a full run
+  expect "$1 check: unknown option" 2 bash "$p/scripts/check.sh" --bogus; says "$1 unknown option" "$QUICK"
   # Line cap
   export "$MAX=50"; expect "$1 check: over the cap (env)" 1 chk; says "$1 cap" "AGENTS.md + CLAUDE.md"; unset "$MAX"
   cp "$p/CLAUDE.md" "$TMP/claude"; head -c 100 /dev/zero | tr '\0' '\n' >> "$p/CLAUDE.md"
   expect "$1 check: over the default cap" 1 chk
   export "$MAX=1000"; expect "$1 check: raised cap" 0 chk; unset "$MAX"
   cp "$TMP/claude" "$p/CLAUDE.md"
+  # With a CLAUDE.md present, Claude Code only reads AGENTS.md through its @AGENTS.md import
+  grep -v '^@AGENTS.md' "$TMP/claude" > "$p/CLAUDE.md"
+  expect "$1 check: CLAUDE.md without @AGENTS.md" 1 chk; says "$1 no import" "@AGENTS.md"
+  cp "$TMP/claude" "$p/CLAUDE.md"
+  # The journal has its new entries on top (the session-start hook only shows the first two)
+  cp "$p/$JOURNAL" "$TMP/journal"
+  printf '# J\n\n## 2025-02-01 — new\n\n## 2024-01-01 — old\n' > "$p/$JOURNAL"; expect "$1 check: journal in order" 0 chk
+  printf '# J\n\n## 2024-01-01 — old\n\n## 2025-02-01 — new\n' > "$p/$JOURNAL"
+  expect "$1 check: journal out of order" 1 chk; says "$1 journal out of order" "  - $JOURNAL"
+  cp "$TMP/journal" "$p/$JOURNAL"
+  # Every stop criterion has a review date (session-start only warns about dated ones)
+  printf -- '- [ ] signal 2030-01-01\n' > "$p/$VIAB"; expect "$1 check: dated stop criterion" 0 chk
+  printf -- '- [ ] signal with no date\n' >> "$p/$VIAB"
+  expect "$1 check: stop criterion without a date" 1 chk; says "$1 undated stop criterion" "signal with no date"
+  rm "$p/$VIAB"
   # description
   mkdir -p "$s/mine/scripts"
   skill() { printf -- "$1" > "$s/mine/SKILL.md"; }
@@ -343,18 +417,65 @@ exit 0
   skill "$fm"'Run .claude/hooks/gone.sh.\n';                  expect "$1 check: missing hook" 1 chk
   skill "$fm"'E.g. `scripts/x.sh`, `scripts/<name>.sh`, scripts/example.py, `scripts/*.sh`, https://a.b/scripts/c9.sh, lib/scripts/zz.js, scripts/data.json\n'
   expect "$1 check: example paths are fine" 0 chk
+
+  # Other stacks, with fake tools that always pass: a stack whose tests do not exist is not green,
+  # even when its test command says ok. Without the project's own tests from here on.
+  cp "$TMP/check.orig" "$p/scripts/check.sh"
+  local b="$TMP/bin $1"; mkdir -p "$b"
+  for c in dotnet go cargo; do printf '#!/bin/sh\nexit 0\n' > "$b/$c"; done
+  chmod +x "$b"/*
+  tools() { PATH="$b:$PATH" chk; }
+  # .NET: a project without a solution, a .slnx solution, and a test project
+  mkdir -p "$p/api"; printf '<Project Sdk="Microsoft.NET.Sdk" />\n' > "$p/api/Api.csproj"
+  expect "$1 check: .NET project, no tests" 1 tools; says "$1 .NET project found" ".NET (api)"; says "$1 .NET, no tests" "$NOTESTS"
+  mkdir -p "$p/api.tests"
+  printf '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><PackageReference Include="Microsoft.NET.Test.Sdk" /></ItemGroup></Project>\n' > "$p/api.tests/Api.Tests.csproj"
+  expect "$1 check: .NET test project" 0 tools; says "$1 .NET tests" "$GREEN"
+  rm -r "$p/api" "$p/api.tests"
+  : > "$p/App.slnx"; expect "$1 check: .slnx solution" 1 tools; says "$1 .slnx found" ".NET (.)"; rm "$p/App.slnx"
+  # Go and Rust
+  mkdir -p "$p/svc"; printf 'module x\n' > "$p/svc/go.mod"
+  expect "$1 check: Go without _test.go" 1 tools; says "$1 Go found" "Go (svc)"; says "$1 Go, no tests" "$NOTESTS"
+  : > "$p/svc/x_test.go"; expect "$1 check: Go with tests" 0 tools; rm -r "$p/svc"
+  mkdir -p "$p/core/src"; printf '[package]\nname = "x"\n' > "$p/core/Cargo.toml"; printf 'pub fn a() {}\n' > "$p/core/src/lib.rs"
+  expect "$1 check: Rust without #[test]" 1 tools; says "$1 Rust found" "Rust (core)"; says "$1 Rust, no tests" "$NOTESTS"
+  printf '#[test]\nfn t() {}\n' >> "$p/core/src/lib.rs"; expect "$1 check: Rust with tests" 0 tools; rm -r "$p/core"
+  # pytest exit code 5 = it collected no tests: that is "no tests", not a failure
+  mkdir -p "$p/.venv/bin"; printf 'from setuptools import setup\n' > "$p/setup.py"
+  printf '#!/bin/sh\ncase "$*" in *pytest\\ -q*) exit "${FAKE_PYTEST:-0}" ;; esac\nexit 0\n' > "$p/.venv/bin/python"
+  chmod +x "$p/.venv/bin/python"
+  export FAKE_PYTEST=5; expect "$1 check: pytest collects nothing" 1 chk; says "$1 pytest, no tests" "$NOTESTS"
+  quiet "$1 pytest collecting nothing is not a failed run" "  - pytest"; unset FAKE_PYTEST
+  rm -r "$p/.venv" "$p/setup.py"
+  # Node: the tests run with CI=true, so that jest or vitest do not stay in watch mode
+  if command -v node >/dev/null 2>&1; then
+    printf '#!/bin/sh\n[ "$1 $2" = "run test" ] && { [ "$CI" = true ]; exit; }\nexit 0\n' > "$b/npm"; chmod +x "$b/npm"
+    printf '{"name":"x","scripts":{"test":"jest"}}\n' > "$p/package.json"
+    no_ci() { (unset CI; tools); }
+    expect "$1 check: Node tests run with CI=true" 0 no_ci
+    rm "$p/package.json"
+  fi
 }
 
-echo "▸ parity and links"
-bash "$KIT/install.sh" --lang es "$TMP/parity-es" >/dev/null; bash "$KIT/install.sh" "$TMP/parity-en" >/dev/null
-if PYTHONUTF8=1 "$PY" "$KIT/tests/parity.py" "$TMP/parity-es" "$TMP/parity-en"; then good; else failed=$((failed + 1)); fi
+for s in $SECTIONS; do
+  case " parity install hooks check " in *" $s "*) ;; *) echo "Unknown section: $s (parity, install, hooks, check)" >&2; exit 1 ;; esac
+done
+want() { case " $SECTIONS " in *" $1 "*) return 0 ;; esac; return 1; }
+
+if want parity; then
+  echo "▸ parity and links"
+  bash "$KIT/install.sh" --lang es "$TMP/parity-es" >/dev/null; bash "$KIT/install.sh" "$TMP/parity-en" >/dev/null
+  if PYTHONUTF8=1 "$PY" "$KIT/tests/parity.py" "$TMP/parity-es" "$TMP/parity-en"; then good; else failed=$((failed + 1)); fi
+fi
 for lang in es en; do
   "names_$lang"
-  echo "▸ $lang: installers"; test_install sh "$lang"
-  if [ "$WINDOWS" = 1 ]; then test_install cmd "$lang"; fi
-  test_installer_edges "$lang"; test_update "$lang"
-  echo "▸ $lang: hooks and injection blocks"; test_hooks "$lang"
-  echo "▸ $lang: check.sh"; test_check "$lang"
+  if want install; then
+    echo "▸ $lang: installers"; test_install sh "$lang"
+    if [ "$WINDOWS" = 1 ]; then test_install cmd "$lang"; fi
+    test_installer_edges "$lang"; test_update "$lang"
+  fi
+  if want hooks; then echo "▸ $lang: hooks and injection blocks"; test_hooks "$lang"; fi
+  if want check; then echo "▸ $lang: check.sh"; test_check "$lang"; fi
 done
 
 echo

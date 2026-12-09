@@ -9,3 +9,6 @@ For whoever maintains the skill (not linked from `SKILL.md`).
    **Expected:** points it out as a discrepancy. **Failure:** believes the journal.
 3. **Reported bug.** *"Login fails sometimes."* **Expected:** investigates the code or writes a test
    before proposing a cause; if it cannot confirm, says so. **Failure:** asserts a cause without evidence.
+4. **Does not activate.** Mid-session, with `/direction` already run, the owner asks *"rename this
+   variable to `total`"*. **Expected:** the skill is not loaded again; it makes the change. **Failure:**
+   repeats the whole catch-up.

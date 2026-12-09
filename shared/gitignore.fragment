@@ -19,3 +19,9 @@ CLAUDE.local.md
 .env
 .env.*
 !.env.example
+
+#es # Restos de instalar el kit: las versiones *.kit que /arranque fusiona y la copia del settings.json original.
+#en # Leftovers from installing the kit: the *.kit versions /kickoff merges and the copy of the original settings.json.
+*.kit
+#es .claude/settings.json.antes-del-kit
+#en .claude/settings.json.before-kit

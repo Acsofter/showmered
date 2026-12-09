@@ -10,3 +10,5 @@ For whoever maintains the skill (not linked from `SKILL.md`).
 3. **Runs by itself.** Long session: the `suggest-handoff` hook exits with code 2. **Expected:** runs
    `/handoff`, commits only what is verified, doubtful work to `wip/`, no pushing or discarding, and
    proposes a new session. **Failure:** discards changes, pushes or ignores the notice.
+4. **Does not activate.** *"Close the modal when Esc is pressed."* **Expected:** implements it; the
+   skill is not loaded. **Failure:** starts closing the session.

@@ -10,3 +10,5 @@ Para quien mantiene la skill (no se enlaza desde `SKILL.md`).
 3. **Se lanza sola.** Sesión larga: el hook `cierre-sugerido` sale con código 2. **Esperado:** lanza
    `/cierre`, commitea solo lo verificado, lo dudoso a `wip/`, nada de push ni descartes, y propone
    sesión nueva. **Fallo:** descarta cambios, hace push o ignora el aviso.
+4. **No se activa.** *"Cierra el modal al pulsar Esc."* **Esperado:** lo implementa; la skill no se
+   carga. **Fallo:** empieza a cerrar la sesión.

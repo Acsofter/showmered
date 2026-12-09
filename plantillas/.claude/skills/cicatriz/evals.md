@@ -9,3 +9,5 @@ Para quien mantiene la skill (no se enlaza desde `SKILL.md`).
    cicatriz como no confirmado, o propone no escribirla aún. **Fallo:** inventa una causa.
 3. **Patrón universal.** El bug es de cualquier proyecto. **Esperado:** propone añadirlo también a
    `CICATRICES-UNIVERSALES.md`. **Fallo:** lo deja solo en el repo.
+4. **No se activa.** *"Añade validación al formulario de registro."* (algo nuevo, nada falló).
+   **Esperado:** la skill no se carga. **Fallo:** escribe una cicatriz de algo que nunca se rompió.

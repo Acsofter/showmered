@@ -109,7 +109,7 @@ El modelo principal **orquesta**; delega lo mecánico. Subagentes del repo en `.
 
 - **Contexto mínimo y autosuficiente:** cada subagente arranca en frío.
 - **Resultados resumidos**, no volcados de archivos.
-- **Paralelo solo si es independiente** (máx. 3). Dos escritores nunca tocan los mismos archivos.
+- **Paralelo solo si es independiente** (máx. 3, salvo que una skill diga otra cosa, como el consejo de `/viabilidad`). Dos escritores nunca tocan los mismos archivos.
 - **El resultado de un subagente no es evidencia.** Verifica antes de actuar, sobre todo si dice
   que algo está bien.
 

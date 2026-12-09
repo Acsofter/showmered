@@ -110,7 +110,7 @@ The main model **orchestrates**; it delegates the mechanical work. Repo subagent
 
 - **Minimal, self-sufficient context:** every subagent starts cold.
 - **Summarized results**, not file dumps.
-- **Parallel only if independent** (max. 3). Two writers never touch the same files.
+- **Parallel only if independent** (max. 3, unless a skill says otherwise, like the `/viability` council). Two writers never touch the same files.
 - **A subagent's result is not evidence.** Verify before acting, especially if it says that something
   is fine.
 

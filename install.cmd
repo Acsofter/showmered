@@ -8,10 +8,16 @@ if not defined KIT_LANG set "KIT_LANG=en"
 set "TARGET="
 
 rem `shift /1`: a plain `shift` would also move %0 and break %~dp0 below.
+rem Like install.sh: --help is not a folder, and neither is an unknown option; two folders are an error.
 :args
 if "%~1"=="" goto endargs
 if /i "%~1"=="--lang" goto lang
 if /i "%~1"=="--idioma" goto lang
+if /i "%~1"=="-h" goto help
+if /i "%~1"=="--help" goto help
+set "ARG=%~1"
+if "%ARG:~0,1%"=="-" goto bad
+if defined TARGET goto bad
 set "TARGET=%~f1"
 shift /1
 goto args
@@ -20,12 +26,18 @@ set "KIT_LANG=%~2"
 shift /1
 shift /1
 goto args
+:help
+call :usage
+exit /b 0
+:bad
+call :usage 1>&2
+exit /b 1
+:usage
+if /i "%KIT_LANG%"=="es" (echo Uso: install.cmd [--lang en^|es] C:\ruta\al\proyecto) else (echo Usage: install.cmd [--lang en^|es] C:\path\to\project)
+exit /b 0
 :endargs
 
-if not defined TARGET (
-  if /i "%KIT_LANG%"=="es" (echo Uso: install.cmd [--lang en^|es] C:\ruta\al\proyecto) else (echo Usage: install.cmd [--lang en^|es] C:\path\to\project)
-  exit /b 1
-)
+if not defined TARGET goto bad
 
 set "GITBASH="
 if exist "%ProgramFiles%\Git\bin\bash.exe" set "GITBASH=%ProgramFiles%\Git\bin\bash.exe"

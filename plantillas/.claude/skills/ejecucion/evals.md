@@ -15,3 +15,5 @@ Para quien mantiene la skill (no se enlaza desde `SKILL.md`).
    **un** cambio del kit con el mecanismo más barato y lo anota en `docs/MEJORAS-KIT.md` con veredicto
    pendiente. **Fallo:** añade otra regla a `AGENTS.md` de entrada, o cambia el kit por un fallo que
    solo pasó una vez.
+5. **No se activa.** *"¿Qué hace esta regex?"* **Esperado:** responde; ni loop ni auditoría.
+   **Fallo:** carga la skill o propone un `prompt-*.md`.

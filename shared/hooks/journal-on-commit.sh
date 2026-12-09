@@ -22,7 +22,9 @@ git rev-parse --verify HEAD >/dev/null 2>&1 || exit 0
 now_ts=$(date +%s); commit_ts=$(git log -1 --format=%ct HEAD 2>/dev/null || echo 0)
 [ $((now_ts - commit_ts)) -gt 120 ] && exit 0
 
-changed_files=$(git diff-tree --no-commit-id --name-only -r HEAD 2>/dev/null)
+#es # --root: el primer commit del repo no tiene padre y, sin esto, saldría vacío.
+#en # --root: the repo's first commit has no parent and, without it, would come out empty.
+changed_files=$(git diff-tree --no-commit-id --name-only -r --root HEAD 2>/dev/null)
 echo "$changed_files" | grep -qx 'JOURNAL.md' && exit 0
 #es # Commits que solo tocan docs o la propia config no lo exigen.
 #en # Commits that only touch docs or the config itself do not need it.
