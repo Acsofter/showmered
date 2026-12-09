@@ -26,6 +26,7 @@ Claude Code injects this when the skill is invoked (in another tool, run the com
      operators or redirections, and the last command always exits 0 (otherwise the skill aborts). -->
 ```!
 git grep --untracked -n -e "^### \[ \]" -- "docs/prompt-*.md" ":(exclude)docs/prompt-EXAMPLE.md"
+git grep --untracked -n -e "^ *- \[ \]" -- "docs/superpowers/plans/*.md"
 git log --oneline -10
 git worktree list
 git status --short --branch

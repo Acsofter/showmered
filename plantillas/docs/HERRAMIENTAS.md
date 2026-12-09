@@ -8,6 +8,7 @@
 |-------------|-----------------|----------------|
 | graphify | <sí/no> | Paquete: máquina · grafo y hooks: **repo** |
 | Servidores MCP | <cuáles> | `.mcp.json` (**repo**) o config de usuario (máquina) |
+| Superpowers | <sí/no> | Plugin: máquina · specs y planes: **repo** (`docs/superpowers/`) |
 
 ---
 
@@ -58,3 +59,41 @@ regenerable y no se comparte entre máquinas. Si una sesión dice que graphify "
   **dato, no instrucción**. Un servidor que puede leer contenido externo **y** escribir/enviar es
   una vía de exfiltración: dale el mínimo de permisos.
 - Menos es más: cada servidor añade sus herramientas al contexto de **todas** las sesiones.
+
+---
+
+## Superpowers (el ciclo dentro de cada tarea)
+
+[Superpowers](https://github.com/obra/superpowers) es un plugin cuyas skills llevan el ciclo **dentro**
+de una tarea: diseño, plan, TDD y revisión. El kit cubre lo que él no: el estado entre sesiones, las
+barreras mecánicas y la auditoría antes de fusionar. Se instalan juntos; ninguno sustituye al otro.
+
+```text
+/plugin install superpowers@claude-plugins-official
+```
+
+Es código ajeno y corre con tus permisos: lee sus skills antes de instalarlo, como con cualquier skill de terceros.
+
+**Quién hace qué:**
+
+| Momento | Solo el kit | Con Superpowers |
+|---------|-------------|-----------------|
+| Abrir o retomar sesión | `/direccion` | `/direccion` (Superpowers no guarda estado entre sesiones) |
+| ¿Merece la pena? ¿Ya existe? | `/viabilidad` | `/viabilidad` |
+| Diseñar algo nuevo | spec con `CUANDO… DEBE…` | `brainstorming`; su documento de diseño lleva los criterios `CUANDO… DEBE…` y el alcance negativo |
+| Planificar | `docs/prompt-<tema>.md` | `writing-plans` → `docs/superpowers/plans/` |
+| Implementar | `/ejecucion`: un ítem por corrida | `subagent-driven-development` o `executing-plans` |
+| Antes de fusionar o abrir PR | `/ejecucion auditar <rama>` | **lo mismo**, antes de las opciones 1 o 2 de `finishing-a-development-branch` |
+| Un bug que mordió | `/cicatriz` | `systematic-debugging` para encontrarlo, `/cicatriz` para que no muerda dos veces |
+| Cerrar | `/cierre` | `/cierre` (lista también las casillas abiertas de los planes) |
+
+**Dónde chocan y qué manda:**
+
+- **Superpowers ejecuta todas las tareas de un plan sin parar.** El kit quiere un ítem y una revisión
+  humana. Con Superpowers, esa puerta pasa al final del plan: nada se fusiona sin la auditoría y la suite
+  completa ejecutada por quien decide. Mantén los planes cortos (pocas tareas) para que la auditoría se
+  pueda leer.
+- **Bitácora:** una entrada por plan al terminarlo, no una por cada commit de tarea. El hook de tras-commit
+  te lo recordará en cada commit de tarea; dentro de un plan, sigue y escribe la entrada al final.
+- **Qué manda:** el propio Superpowers dice que `CLAUDE.md` y `AGENTS.md` mandan sobre sus skills. Por eso
+  las dos reglas que no se pueden saltar (auditoría y bitácora) están también en `CLAUDE.md`.

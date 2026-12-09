@@ -26,6 +26,7 @@ Claude Code inyecta esto al invocar la skill (en otra herramienta, corre tú los
      operadores ni redirecciones, y el último comando siempre sale con 0 (si no, la skill aborta). -->
 ```!
 git grep --untracked -n -e "^### \[ \]" -- "docs/prompt-*.md" ":(exclude)docs/prompt-EJEMPLO.md"
+git grep --untracked -n -e "^ *- \[ \]" -- "docs/superpowers/plans/*.md"
 git log --oneline -10
 git worktree list
 git status --short --branch

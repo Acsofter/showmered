@@ -44,6 +44,14 @@ Su informe **orienta**; la conclusión la sacas tú verificando.
 - Contexto > ~60 % o cambio de tema → `/cierre` y sesión nueva. Mejor que compactar a ciegas.
 - Trabajo en paralelo → un **worktree** por agente. Dos escritores nunca en los mismos archivos.
 
+### Con Superpowers (solo si el plugin está instalado)
+
+- Superpowers hace el ciclo dentro de una tarea (diseño, plan, TDD, revisión); el kit se queda con el
+  estado entre sesiones, las barreras y la auditoría. Quién hace qué: [`docs/HERRAMIENTAS.md`](docs/HERRAMIENTAS.md).
+- **Nada se fusiona ni va a PR** (opciones 1 y 2 de `finishing-a-development-branch`) sin
+  `/ejecucion auditar <rama>` antes.
+- Bitácora: una entrada al terminar un plan, no una por cada commit de tarea.
+
 ## graphify (grafo de conocimiento del código)
 
 - Para preguntas de código, **primero** `graphify query "<pregunta>"`: devuelve un subgrafo acotado,
