@@ -77,8 +77,10 @@ language**: if it already has the kit in the other one, the installer stops with
 It copies the kit **without overwriting anything**: if a file already exists, it leaves the kit's version
 next to it as `*.kit`. The exception is `.claude/settings.json`: if the project already has one, it
 **merges** it (adds the kit's permissions and hooks without removing anything of yours and keeps the
-original as `settings.json.before-kit`), because without it the hooks do not run and nothing starts by
-itself. It also adds a few lines to `.gitignore` and `.gitattributes`.
+original as `settings.json.before-kit`, or `settings.json.antes-del-kit` in Spanish), because without it the
+hooks do not run and nothing starts by itself. It also adds to `.gitignore` and `.gitattributes` the lines of
+its own they are missing, one by one and without repeating any: secrets and generated files out of git, the
+`*.kit` files and that copy too, and LF line endings for the hooks.
 
 ---
 
@@ -144,8 +146,9 @@ The **why** of each piece is in [`METHOD.md`](METHOD.md). **Read it once.**
 
 Environment variables adjust thresholds: `METHOD_HANDOFF_TOKENS` (context tokens from which `/handoff` is
 requested, read from the transcript, 120000 by default), `METHOD_HANDOFF_KB` (transcript size used instead when
-it has no token counts, 800 by default) and `METHOD_MAX_LINES` (cap for `AGENTS.md` + `CLAUDE.md`, 250 by
-default).
+it has no token counts, or when you set it and not `METHOD_HANDOFF_TOKENS`; 800 by default) and
+`METHOD_MAX_LINES` (cap for `AGENTS.md` + `CLAUDE.md`, 250 by default). `CHECK_DEPLOY=1` adds Django's
+`manage.py check --deploy` to `scripts/check.sh`.
 
 ### Names in the Spanish version
 
@@ -180,12 +183,20 @@ enough. Otherwise, by hand:
 
 1. Delete the `kickoff`, `direction`, `execution`, `scar`, `handoff`, `distill` and `viability` folders from
    `.claude/skills/`, and the `explorer.md`, `auditor.md` and `silent-failures.md` files from
-   `.claude/agents/`.
-2. In `.claude/settings.json`, remove the `hooks` entries that point to `session-start.sh`, `bash-guard.sh`,
-   `journal-on-commit.sh` and `suggest-handoff.sh`. If you have not changed it since installing, restore
-   `settings.json.before-kit`.
-3. After that, delete those four scripts and `_common.sh` from `.claude/hooks/`.
-4. Remove `scripts/check.sh` if you do not use it, and the skills and hooks section from `CLAUDE.md`.
+   `.claude/agents/`. In Spanish: `arranque`, `direccion`, `ejecucion`, `cicatriz`, `cierre`, `destilar` and
+   `viabilidad`, and `explorador.md`, `auditor.md` and `fallos-silenciosos.md`.
+2. `.claude/settings.json`: if the kit created it, delete it. If it merged yours and you have not changed it
+   since, restore `settings.json.before-kit` (`settings.json.antes-del-kit` in Spanish) over it. Otherwise,
+   remove by hand the `hooks` entries that point to the four hooks, and the kit's rules in `permissions`
+   (they are in `shared/settings.json` of this repo). Then delete the copy.
+3. Delete the four hooks and `_common.sh` from `.claude/hooks/`: `session-start.sh`, `bash-guard.sh`,
+   `journal-on-commit.sh` and `suggest-handoff.sh` (in Spanish `inicio-sesion.sh`, `guardia-bash.sh`,
+   `bitacora-en-commit.sh`, `cierre-sugerido.sh` and `_comun.sh`).
+4. Remove `scripts/check.sh` if you do not use it, the skills and hooks section from `CLAUDE.md`, and any
+   `*.kit` file left over.
+5. In `.gitignore` and `.gitattributes`, remove the kit's lines you do not want (they are in
+   `shared/gitignore.fragment` and `shared/gitattributes.fragment`). If `/kickoff` ran `graphify hook install`,
+   that git hook is in `.git/hooks/`: remove it there if you no longer want it.
 
 `AGENTS.md`, `JOURNAL.md` and `docs/` are already your project's content: you will normally keep them.
 

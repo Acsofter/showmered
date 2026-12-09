@@ -61,7 +61,7 @@ entrevista: no vuelvas a preguntar lo que ya respondió.
 ## La entrevista
 
 Usa `AskUserQuestion` para las bifurcaciones con opciones claras y pregunta abierta para el resto.
-**No dispares las cuatro preguntas de golpe**: cada respuesta afila la siguiente.
+**No dispares todas las preguntas de golpe**: cada respuesta afila la siguiente.
 
 ### 1 · La línea que gobierna todo
 
